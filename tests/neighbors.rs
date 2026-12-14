@@ -146,9 +146,16 @@ fn image_search_matches_full_sort_across_layouts_and_panel_tails() -> Result<()>
                 1 => train.t().as_standard_layout().into_owned().reversed_axes(),
                 _ => train
                     .slice(ndarray::s![..;-1, ..])
-                    .to_owned()
+                    .as_standard_layout()
+                    .into_owned()
                     .slice_move(ndarray::s![..;-1, ..]),
             };
+            if train_layout == 2 {
+                assert!(
+                    x.strides()[0] < 0,
+                    "training layout 2 must have a negative row stride"
+                );
+            }
             let index = NearestNeighbors::new().fit_owned(x)?;
             for count in [7, 8, 9, 17] {
                 let packed = Matrix::from_shape_fn((count, width), |(i, j)| {
@@ -160,9 +167,16 @@ fn image_search_matches_full_sort_across_layouts_and_panel_tails() -> Result<()>
                         1 => packed.t().as_standard_layout().into_owned().reversed_axes(),
                         _ => packed
                             .slice(ndarray::s![..;-1, ..])
-                            .to_owned()
+                            .as_standard_layout()
+                            .into_owned()
                             .slice_move(ndarray::s![..;-1, ..]),
                     };
+                    if query_layout == 2 {
+                        assert!(
+                            queries.strides()[0] < 0,
+                            "query layout 2 must have a negative row stride"
+                        );
+                    }
                     for k in [1, 5, 40] {
                         let found = index.kneighbors(Some(&queries), Some(k))?;
                         for (query, actual) in queries.rows().into_iter().zip(found) {
