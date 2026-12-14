@@ -83,6 +83,8 @@ fn tiled_scan_matches_full_sort_for_layouts_ties_and_extremes() -> Result<()> {
                 // full query panels. Strided queries are copied into columns.
                 for start in [0, 56] {
                     panel.scan_tiled(train.as_slice().unwrap(), &queries, start, exclude, k)?;
+                    let mut untiled = Panel::new(width);
+                    untiled.scan(train.as_slice().unwrap(), &queries, start, exclude, k)?;
                     for (lane, edges) in panel.edges.iter_mut().enumerate() {
                         let mut expected: Vec<_> = train
                             .rows()
@@ -93,7 +95,9 @@ fn tiled_scan_matches_full_sort_for_layouts_ties_and_extremes() -> Result<()> {
                             .collect();
                         expected.sort_unstable_by(order);
                         finish_neighbors(edges, k);
+                        finish_neighbors(&mut untiled.edges[lane], k);
                         assert_eq!(*edges, expected[..k], "width={width}, k={k}");
+                        assert_eq!(*edges, untiled.edges[lane], "untiled width={width}, k={k}");
                     }
                 }
             }
@@ -104,6 +108,7 @@ fn tiled_scan_matches_full_sort_for_layouts_ties_and_extremes() -> Result<()> {
                 .scan_tiled(train.as_slice().unwrap(), &queries, 0, false, 1)
                 .is_err()
         );
+        assert!(Panel::new(width).scan(train.as_slice().unwrap(), &queries, 0, false, 1).is_err());
     }
     Ok(())
 }
@@ -120,7 +125,7 @@ fn input(path: &str) -> Input {
     assert_eq!(&bytes[..8], b"KNNPROF1");
     let mut words = bytes[8..]
         .as_chunks::<8>().0.iter()
-        .map(|b| u64::from_le_bytes(b.try_into().unwrap()));
+        .map(|b| u64::from_le_bytes(*b));
     let n = words.next().unwrap() as usize;
     let q = words.next().unwrap() as usize;
     let d = words.next().unwrap() as usize;
@@ -261,7 +266,7 @@ fn real_images() -> Result<()> {
     .expect("prepare scikit-learn reference labels");
     let reference: Vec<_> = reference
         .as_chunks::<8>().0.iter()
-        .map(|b| u64::from_le_bytes(b.try_into().unwrap()) as usize)
+        .map(|b| u64::from_le_bytes(*b) as usize)
         .collect();
     assert_eq!(reference.len(), expected.1.len());
     let reference_matches = reference
