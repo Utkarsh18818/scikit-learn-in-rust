@@ -7,6 +7,9 @@ type Edge = (usize, f64);
 const LEAF: usize = 32;
 const LANES: usize = 8;
 
+#[cfg(test)]
+mod profile;
+
 /// Exact Euclidean queries. A median-split KD-tree prunes low-dimensional
 /// data; small or wide matrices use a scan with the same tie breaking.
 #[derive(Clone, Copy, Debug)]

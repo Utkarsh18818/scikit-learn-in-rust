@@ -1,0 +1,51 @@
+name: Exact neighbor profiling
+on:
+  workflow_dispatch:
+  push:
+    branches: [codex/knn-profile-21]
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OPENBLAS_NUM_THREADS: 1
+      OMP_NUM_THREADS: 1
+      RAYON_NUM_THREADS: 1
+      CARGO_PROFILE_DEV_DEBUG: 0
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt,clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Format and capture source for review
+        run: |
+          cargo fmt --all
+          echo 'FORMATTED_PROFILE_START'
+          cat src/neighbors/search/profile.rs
+          echo 'FORMATTED_PROFILE_END'
+      - run: cargo test --locked
+      - run: cargo test --locked --features serde
+      - run: cargo clippy --locked --all-targets -- -D warnings
+      - run: python -m pip install -r benchmarks/requirements.txt
+      - name: Prepare real inputs and independent reference labels
+        run: python benchmarks/knn_profile.py target/knn-profile --mnist
+      - name: Record host and compiler
+        run: |
+          rustc -Vv
+          lscpu
+          free -h
+      - name: Controlled single-worker trials
+        run: |
+          set -euo pipefail
+          cargo test --release --locked --lib --no-run
+          for dataset in digits mnist; do
+            for mode in scalar panel tiled; do
+              KNN_PROFILE_INPUT="target/knn-profile/$dataset.bin" KNN_PROFILE_MODE="$mode" KNN_PROFILE_REPEATS=5 cargo test --release --locked --lib neighbors::search::profile::real_images -- --exact --ignored --nocapture --test-threads=1
+            done
+          done
