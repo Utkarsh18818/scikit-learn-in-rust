@@ -109,6 +109,43 @@ fn wide_votes_match_single_queries_for_small_and_large_class_sets() -> Result<()
 }
 
 #[test]
+fn image_search_matches_full_sort_across_layouts_and_panel_tails() -> Result<()> {
+    for width in [13, 64, 513, 784] {
+        let train = Matrix::from_shape_fn((41, width), |(i, j)| ((i % 17) * (j + 3) % 13) as f64);
+        for train_layout in 0..3 {
+            let x = match train_layout {
+                0 => train.clone(),
+                1 => train.t().as_standard_layout().into_owned().reversed_axes(),
+                _ => train.slice(ndarray::s![..;-1, ..]).to_owned().slice_move(ndarray::s![..;-1, ..]),
+            };
+            let index = NearestNeighbors::new().fit_owned(x)?;
+            for count in [7, 8, 9, 17] {
+                let packed = Matrix::from_shape_fn((count, width), |(i, j)| ((i % 11) * (j + 5) % 13) as f64);
+                for query_layout in 0..3 {
+                    let queries = match query_layout {
+                        0 => packed.clone(),
+                        1 => packed.t().as_standard_layout().into_owned().reversed_axes(),
+                        _ => packed.slice(ndarray::s![..;-1, ..]).to_owned().slice_move(ndarray::s![..;-1, ..]),
+                    };
+                    for k in [1, 5, 40] {
+                        let found = index.kneighbors(Some(&queries), Some(k))?;
+                        for (query, actual) in queries.rows().into_iter().zip(found) {
+                            let mut all: Vec<_> = train.rows().into_iter().enumerate().map(|(id, row)| {
+                                let squared = query.iter().zip(row).fold(0., |sum, (&a, &b)| sum + (a-b)*(a-b));
+                                (id, squared.sqrt())
+                            }).collect();
+                            all.sort_by(|a,b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+                            assert_eq!(actual, all[..k]);
+                        }
+                    }
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn extreme_but_representable_distances_are_not_exact_matches() -> Result<()> {
     for scale in [1e-200, 1e200] {
         let fit = KNeighborsRegressor::new()

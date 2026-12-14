@@ -29,6 +29,9 @@ jobs:
           echo 'FORMATTED_PROFILE_START'
           cat src/neighbors/search/profile.rs
           echo 'FORMATTED_PROFILE_END'
+          echo 'FORMATTED_NEIGHBORS_START'
+          cat tests/neighbors.rs
+          echo 'FORMATTED_NEIGHBORS_END'
       - run: cargo test --locked
       - run: cargo test --locked --features serde
       - run: cargo clippy --locked --all-targets -- -D warnings
@@ -49,3 +52,10 @@ jobs:
               KNN_PROFILE_INPUT="target/knn-profile/$dataset.bin" KNN_PROFILE_MODE="$mode" KNN_PROFILE_REPEATS=5 cargo test --release --locked --lib neighbors::search::profile::real_images -- --exact --ignored --nocapture --test-threads=1
             done
           done
+      - run: sudo apt-get update -qq && sudo apt-get install -y libopenblas-dev
+      - run: cargo clippy --locked --workspace --exclude sklearn-rust-python --all-targets --all-features -- -D warnings
+      - run: cargo test --locked --features full,serde
+      - run: cargo test --locked -p sklearn-cli
+      - run: cargo test --locked -p sklearn-bench
+      - run: cargo xtask catalog
+      - run: cargo xtask terrain

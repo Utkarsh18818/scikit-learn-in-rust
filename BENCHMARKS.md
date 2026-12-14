@@ -1,5 +1,9 @@
 # Measuring Rust machine learning
 
+For opt-in scalar, SIMD-friendly panel and cache-tiling comparisons on real
+images, including separate distance/selection/voting probes, see
+[exact neighbor profiling](docs/knn-profile.md).
+
 ## Native Rust vs Python scikit-learn
 
 [Interactive charts](https://dmoliveira.github.io/scikit-learn-in-rust/benchmarks/) ·

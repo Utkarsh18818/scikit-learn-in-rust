@@ -5,7 +5,6 @@ This prepares data and independent labels; all Rust measurements run separately.
 """
 import gzip
 import hashlib
-import os
 from pathlib import Path
 import re
 import struct
