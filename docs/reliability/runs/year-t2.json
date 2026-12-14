@@ -1,0 +1,118 @@
+{
+  "unix_seconds": 1797242581,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "year",
+      "train": 463715,
+      "test": 51630,
+      "features": 90,
+      "seed": 42,
+      "threads": 2,
+      "repeats": 3,
+      "batch_rows": 8192,
+      "name": "UCI YearPredictionMSD",
+      "model": "Ridge",
+      "parameters": "α = 1, intercept, artist-disjoint split, Rust 8192-row updates / scikit-learn dense",
+      "dataset": {
+        "id": "year",
+        "shape": "515,345 songs × 90 predictors",
+        "source": "https://archive.ics.uci.edu/dataset/203/yearpredictionmsd",
+        "terms": "UCI · CC BY 4.0",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/00203/YearPredictionMSD.txt.zip",
+            "bytes": 211011981,
+            "sha256": "06f801af323bb7798e800583acce4ea1ed2697ac12c23f4424aea0a7a3d09e11"
+          }
+        ]
+      },
+      "prepare_ms": 6534.051375,
+      "prepare_peak_mib": 7.46875,
+      "prepare_extra_mib": 0.390625,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            354.98996,
+            361.29596000000004,
+            383.310537
+          ],
+          "median_ms": 361.29596000000004,
+          "rows_per_second": 1283476.8481773224,
+          "baseline_mib": 6.453125,
+          "peak_mib": 13.453125,
+          "extra_mib": 7.0
+        },
+        "inference": {
+          "trials_ms": [
+            2.945417,
+            3.2125830000000004,
+            3.592458
+          ],
+          "median_ms": 3.2125830000000004,
+          "rows_per_second": 16071180.106475068,
+          "baseline_mib": 49.5625,
+          "peak_mib": 49.578125,
+          "extra_mib": 0.015625
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            255.82224999999997,
+            253.841417,
+            600.8534589999999
+          ],
+          "median_ms": 255.82224999999997,
+          "rows_per_second": 1812645.303526179,
+          "baseline_mib": 438.375,
+          "peak_mib": 761.25,
+          "extra_mib": 322.875
+        },
+        "inference": {
+          "trials_ms": [
+            5.964958,
+            5.632042,
+            5.922666
+          ],
+          "median_ms": 5.922666,
+          "rows_per_second": 8717358.027617967,
+          "baseline_mib": 796.75,
+          "peak_mib": 797.21875,
+          "extra_mib": 0.46875
+        }
+      },
+      "fit_ratio": 0.7080683935685302,
+      "inference_ratio": 1.843583807795783,
+      "scores": [
+        {
+          "name": "RMSE",
+          "higher_is_better": false,
+          "rust": 9.510160711373388,
+          "python": 9.510160711373393,
+          "dummy": 10.852463905136906
+        },
+        {
+          "name": "MAE",
+          "higher_is_better": false,
+          "rust": 6.800496494527507,
+          "python": 6.800496494527593,
+          "dummy": 8.113069891978261
+        },
+        {
+          "name": "R²",
+          "higher_is_better": true,
+          "rust": 0.23199621576216878,
+          "python": 0.2319962157621679,
+          "dummy": -0.00010212000906562047
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 7.73070496506989e-12
+      }
+    }
+  ]
+}

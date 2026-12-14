@@ -1,0 +1,1373 @@
+{
+  "estimators": [
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference calibration_reference",
+          "date": "2026-12-14",
+          "options": "Two folds; sigmoid and isotonic calibration; six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "calibrated_probabilities_match_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "calibration",
+      "name": "CalibratedClassifierCV",
+      "tests": [
+        "benchmarks/tests/calibration_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "kmeans"
+        }
+      ],
+      "module": "cluster",
+      "name": "KMeans",
+      "source": [
+        "src/cluster/centroid.rs"
+      ],
+      "tests": [
+        "tests/cluster.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selection_reference",
+          "date": "2026-12-14",
+          "options": "Mean imputation, standard scaling, full one-hot and Ridge alpha 1. Two queries include NaN and an unseen category.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 4,
+          "status": "passed",
+          "test": "mixed_columns_and_pipeline_match_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "compose",
+      "name": "ColumnTransformer",
+      "tests": [
+        "benchmarks/tests/selection_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference composition_reference",
+          "date": "2026-12-14",
+          "options": "Standardized targets and Ridge; inverse predictions on two queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 4,
+          "status": "passed",
+          "test": "transformed_target_regressor_matches_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "compose",
+      "name": "TransformedTargetRegressor",
+      "tests": [
+        "benchmarks/tests/composition_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference ensemble_meta_reference",
+          "date": "2026-12-14",
+          "options": "Four SAMME rounds, seed 11, three classes; three queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 9,
+          "status": "passed",
+          "test": "adaboost_classifier_multiclass_samme",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "AdaBoostClassifier",
+      "tests": [
+        "benchmarks/tests/ensemble_meta_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference ensemble_meta_reference",
+          "date": "2026-12-14",
+          "options": "Four rounds, seed 17; three loss choices, weighted medians on five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "adaboost_regressor_weighted_draws_and_medians",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "AdaBoostRegressor",
+      "tests": [
+        "benchmarks/tests/ensemble_meta_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference ensemble_meta_reference",
+          "date": "2026-12-14",
+          "options": "Seven CART members, seed 42; row and feature resampling, three queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 5,
+          "status": "passed",
+          "test": "bagging_classifier_bootstraps_rows_and_features",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "BaggingClassifier",
+      "tests": [
+        "benchmarks/tests/ensemble_meta_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference ensemble_meta_reference",
+          "date": "2026-12-14",
+          "options": "CART rows sampled without replacement, seed 7; three queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 5,
+          "status": "passed",
+          "test": "bagging_regressor_without_replacement",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "BaggingRegressor",
+      "tests": [
+        "benchmarks/tests/ensemble_meta_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "adult-hist",
+          "report": "docs/reliability/runs/adult-hist.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference histogram_reference",
+          "date": "2026-12-14",
+          "options": "Two bins, one tree, min leaf 2, L2 2, rate 0.75; three queries including NaN.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 6,
+          "status": "passed",
+          "test": "missing_bin_on_both_sides_of_a_cut",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "HistGradientBoostingClassifier",
+      "tests": [
+        "benchmarks/tests/histogram_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "histogram_newton_bound",
+          "path": "proofs/Baselines.lean",
+          "scope": "The Newton value minimizes a leaf quadratic with positive regularized curvature."
+        },
+        {
+          "name": "histogram_split_gain",
+          "path": "proofs/Baselines.lean",
+          "scope": "Cleared split gain separates the squared term from the L2 penalty."
+        }
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "bike-hist",
+          "report": "docs/reliability/runs/bike-hist.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference histogram_reference",
+          "date": "2026-12-14",
+          "options": "Two bins, one tree, min leaf 2, L2 2, rate 0.75; three queries including NaN.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 6,
+          "status": "passed",
+          "test": "missing_bin_on_both_sides_of_a_cut",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "HistGradientBoostingRegressor",
+      "tests": [
+        "benchmarks/tests/histogram_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "histogram_newton_bound",
+          "path": "proofs/Baselines.lean",
+          "scope": "The Newton value minimizes a leaf quadratic with positive regularized curvature."
+        },
+        {
+          "name": "histogram_split_gain",
+          "path": "proofs/Baselines.lean",
+          "scope": "Cleared split gain separates the squared term from the L2 penalty."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference anomaly_reference",
+          "date": "2026-12-14",
+          "options": "100 trees, 128 samples, seed 42. Rank 30 held-out nines against 100 other digits; both AUCs must exceed 0.5.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 300,
+          "status": "passed",
+          "test": "digits_novelty_reference",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "IsolationForest",
+      "tests": [
+        "benchmarks/tests/anomaly_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "forest"
+        }
+      ],
+      "module": "ensemble",
+      "name": "RandomForestRegressor",
+      "source": [
+        "src/tree/forest.rs"
+      ],
+      "tests": [
+        "tests/forest.rs"
+      ],
+      "theorems": [
+        {
+          "name": "forest_mean_bound",
+          "path": "proofs/Baselines.lean",
+          "scope": "Squared error of an average is bounded by average squared error."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference anomaly_reference",
+          "date": "2026-12-14",
+          "options": "10 trees, depth 4, seed 42. Verify 130 held-out rows, nonzero counts and repeatability, not identical leaf IDs.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 300,
+          "status": "passed",
+          "test": "digits_novelty_reference",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "RandomTreesEmbedding",
+      "tests": [
+        "benchmarks/tests/anomaly_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "shared_leaf_count",
+          "path": "proofs/Baselines.lean",
+          "scope": "Summing indicator overlaps counts equal leaf IDs, given one pair per tree."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference ensemble_meta_reference",
+          "date": "2026-12-14",
+          "options": "Hard vote ties and weighted probability averaging; two queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 4,
+          "status": "passed",
+          "test": "voting_classifier_hard_tie_and_weighted_soft",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "ensemble",
+      "name": "VotingClassifier",
+      "tests": [
+        "benchmarks/tests/ensemble_meta_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selectors_reference",
+          "date": "2026-12-14",
+          "options": "Three input features, linear regression, remove one at a time until one remains.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 18,
+          "status": "passed",
+          "test": "rfe_reference",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "feature_selection",
+      "name": "RFE",
+      "tests": [
+        "benchmarks/tests/selectors_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selectors_reference",
+          "date": "2026-12-14",
+          "options": "Linear regression, three folds, step 1, minimum one feature.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 18,
+          "status": "passed",
+          "test": "rfecv_reference",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "feature_selection",
+      "name": "RFECV",
+      "tests": [
+        "benchmarks/tests/selectors_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selectors_reference",
+          "date": "2026-12-14",
+          "options": "Linear regression, absolute coefficient threshold 1.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 18,
+          "status": "passed",
+          "test": "select_from_model_reference",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "feature_selection",
+      "name": "SelectFromModel",
+      "tests": [
+        "benchmarks/tests/selectors_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selectors_reference",
+          "date": "2026-12-14",
+          "options": "Forward linear regression selection, three folds, one selected column.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 18,
+          "status": "passed",
+          "test": "sequential_reference",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "feature_selection",
+      "name": "SequentialFeatureSelector",
+      "tests": [
+        "benchmarks/tests/selectors_reference.rs"
+      ]
+    },
+    {
+      "module": "gaussian_process",
+      "name": "GaussianProcessClassifier",
+      "tests": ["benchmarks/tests/gp_reference.rs"],
+      "theorems": [
+        {
+          "name": "laplace_newton_row",
+          "path": "proofs/Kernels.lean",
+          "scope": "Given the scaled linear solve, the coefficient update satisfies one row of the Newton equation. This does not establish convergence."
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference gp_reference",
+          "date": "2026-12-15",
+          "options": "Binary logistic Laplace, fixed 2.3 × RBF(0.85, 1.4) + white noise 0.07. Check labels, probabilities, latent moments and evidence on a fixture with five queries.",
+          "report": "docs/reliability/runs/gp-reference-2026-12-15.txt",
+          "samples": 9,
+          "status": "passed",
+          "test": "binary_laplace",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        },
+        {
+          "command": "cargo xtask reference gp_reference",
+          "date": "2026-12-15",
+          "options": "Three one-vs-rest logistic Laplace tasks, fixed 2.3 × RBF(0.85, 1.4) + white noise 0.07. Check class order, probabilities and latent moments for five queries.",
+          "report": "docs/reliability/runs/gp-reference-2026-12-15.txt",
+          "samples": 9,
+          "status": "passed",
+          "test": "multiclass_one_vs_rest",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ]
+    },
+    {
+      "module": "gaussian_process",
+      "name": "GaussianProcessRegressor",
+      "tests": ["tests/gaussian_process.rs", "benchmarks/tests/gp_reference.rs"],
+      "theorems": [
+        {
+          "name": "gp_variance_square",
+          "path": "proofs/Kernels.lean",
+          "scope": "Completing the joint covariance square isolates the conditional variance term, assuming the triangular solve."
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference gp_reference",
+          "date": "2026-12-15",
+          "options": "Normalized targets, fixed 2.3 × RBF(0.85, 1.4) + white noise 0.07, alpha 0.025. Compare mean and covariance on five held-out rows.",
+          "report": "docs/reliability/runs/gp-reference-2026-12-15.txt",
+          "samples": 9,
+          "status": "passed",
+          "test": "normalized_regression_with_ard_and_white_noise",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        },
+        {
+          "command": "cargo xtask reference gp_reference",
+          "date": "2026-12-15",
+          "options": "Optimize one RBF scale starting at 1 inside [0.2, 3], alpha 0.03. Compare means and standard deviations on five held-out rows to 1e-5.",
+          "report": "docs/reliability/runs/gp-reference-2026-12-15.txt",
+          "samples": 8,
+          "status": "passed",
+          "test": "optimized_rbf_regression",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "logistic"
+        },
+        {
+          "case": "adult",
+          "report": "docs/reliability/runs/adult.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "Binary duplicate columns, tolerance 1e-10; separate three-row multinomial tail fixture.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 2,
+          "status": "passed",
+          "test": "logistic_stationarity_and_extreme_multinomial_tails",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "linear_model",
+      "name": "LogisticRegression",
+      "source": [
+        "src/linear_model/logistic.rs"
+      ],
+      "tests": [
+        "tests/classify.rs",
+        "benchmarks/tests/solver_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "ridge"
+        },
+        {
+          "case": "bike",
+          "report": "docs/reliability/runs/bike.json"
+        },
+        {
+          "case": "taxi",
+          "report": "docs/reliability/runs/taxi.json"
+        },
+        {
+          "case": "year",
+          "report": "docs/reliability/runs/year.json"
+        },
+        {
+          "case": "year",
+          "report": "docs/reliability/runs/year-t2.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "Alpha 1024, duplicate and constant columns, SVD reference with a translated control at extreme offsets.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 256,
+          "status": "passed",
+          "test": "ridge_duplicate_columns_at_a_large_offset",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        },
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "CSR LSQR, no intercept, alpha 1. Scale targets to 1e-200 and 1e200 and compare rescaled predictions with a dense SVD solve.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 1,
+          "status": "passed",
+          "test": "lsqr_extreme_target_scales_match_svd_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        },
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "CSR LSQR, weight 4 per row, no intercept, alpha 4. Check both one and two iterations at tolerance 1e-12.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 2,
+          "status": "passed",
+          "test": "weighted_lsqr_residuals_before_and_at_convergence",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        },
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "Reject a NaN sample weight. Compare errors with scikit-learn for Ridge, LogisticRegression and SGDRegressor.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 2,
+          "status": "passed",
+          "test": "nonfinite_weights_fail_instead_of_returning_an_iterate",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "linear_model",
+      "name": "Ridge",
+      "source": [
+        "src/linear_model.rs"
+      ],
+      "tests": [
+        "tests/ridge.rs",
+        "benchmarks/tests/solver_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "centered_split",
+          "path": "proofs/Streaming.lean",
+          "scope": "Centered cross-products decompose across a split with fixed centers."
+        },
+        {
+          "name": "ridge_spectral_residual",
+          "path": "proofs/Coordinate.lean",
+          "scope": "Scalar ridge residual identity along one spectral direction."
+        }
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "rcv1",
+          "report": "docs/reliability/runs/rcv1.json"
+        },
+        {
+          "case": "covertype",
+          "revision": "74cd8c6",
+          "report": "docs/reliability/runs/covertype.json"
+        },
+        {
+          "case": "covertype",
+          "revision": "83d1363",
+          "report": "docs/reliability/runs/covertype-before.json"
+        },
+        {
+          "case": "higgs",
+          "report": "docs/reliability/runs/higgs.json"
+        },
+        {
+          "case": "higgs",
+          "report": "docs/reliability/runs/higgs-t4-full.json"
+        },
+        {
+          "case": "higgs",
+          "report": "docs/reliability/runs/higgs-t1-1000000.json"
+        },
+        {
+          "case": "higgs",
+          "report": "docs/reliability/runs/higgs-t4-1000000.json"
+        },
+        {
+          "case": "higgs",
+          "report": "docs/reliability/runs/higgs-t1-100000.json"
+        },
+        {
+          "case": "higgs",
+          "report": "docs/reliability/runs/higgs-t4-100000.json"
+        },
+        {
+          "case": "susy",
+          "report": "docs/reliability/runs/susy.json"
+        },
+        {
+          "case": "susy",
+          "report": "docs/reliability/runs/susy-t4-full.json"
+        },
+        {
+          "case": "susy",
+          "report": "docs/reliability/runs/susy-t1-1000000.json"
+        },
+        {
+          "case": "susy",
+          "report": "docs/reliability/runs/susy-t4-1000000.json"
+        },
+        {
+          "case": "susy",
+          "report": "docs/reliability/runs/susy-t1-100000.json"
+        },
+        {
+          "case": "susy",
+          "report": "docs/reliability/runs/susy-t4-100000.json"
+        },
+        {
+          "case": "mnist",
+          "report": "docs/reliability/runs/mnist.json"
+        },
+        {
+          "case": "fashion-mnist",
+          "report": "docs/reliability/runs/fashion-mnist.json"
+        },
+        {
+          "case": "criteo-small",
+          "report": "docs/reliability/runs/criteo-small.json"
+        },
+        {
+          "case": "criteo",
+          "report": "docs/reliability/runs/criteo.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "Unpenalized log loss, no intercept, rate 2, one ordered epoch.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 2,
+          "status": "passed",
+          "test": "sgd_binary_probabilities_and_extreme_margins",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "linear_model",
+      "name": "SGDClassifier",
+      "tests": [
+        "benchmarks/tests/solver_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "signed_bucket",
+          "path": "proofs/Coordinate.lean",
+          "scope": "Colliding signed feature contributions combine linearly in a hash bucket."
+        }
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "movielens",
+          "report": "docs/reliability/runs/movielens.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference solver_reference",
+          "date": "2026-12-14",
+          "options": "Sample weight 1.5, alpha 1, rate 0.125, no intercept; fixed epochs and patience.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 1,
+          "status": "passed",
+          "test": "weighted_sgd_epochs_and_patience",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "linear_model",
+      "name": "SGDRegressor",
+      "tests": [
+        "benchmarks/tests/solver_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "rating_residual",
+          "path": "proofs/Baselines.lean",
+          "scope": "Restoring the training mean preserves the signed rating error."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference mixtures_reference",
+          "date": "2026-12-14",
+          "options": "Two full covariances, stick-breaking and finite Dirichlet priors; five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 16,
+          "status": "passed",
+          "test": "bayesian_gaussian_mixture",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "mixture",
+      "name": "BayesianGaussianMixture",
+      "tests": [
+        "benchmarks/tests/mixtures_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference mixtures_reference",
+          "date": "2026-12-14",
+          "options": "Two full covariances, seed 42. Align components and compare scores and responsibilities on five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 16,
+          "status": "passed",
+          "test": "gaussian_mixture",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "mixture",
+      "name": "GaussianMixture",
+      "tests": [
+        "benchmarks/tests/mixtures_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference calibration_reference",
+          "date": "2026-12-14",
+          "options": "Binary cutoff and explicit positive label, two classes, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "fixed_positive_label_matches_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "model_selection",
+      "name": "FixedThresholdClassifier",
+      "tests": [
+        "benchmarks/tests/calibration_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selection_reference",
+          "date": "2026-12-14",
+          "options": "Four two-row validation folds; Ridge alphas 0.1, 1 and 10; refitted pipeline on three queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 8,
+          "status": "passed",
+          "test": "mixed_grid_search_matches_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "model_selection",
+      "name": "GridSearchCV",
+      "tests": [
+        "benchmarks/tests/selection_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference calibration_reference",
+          "date": "2026-12-14",
+          "options": "Four draws from k=1…6, seed 17, two folds, accuracy; refit on six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "randomized_draws_scores_and_refit_match_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "model_selection",
+      "name": "RandomizedSearchCV",
+      "tests": [
+        "benchmarks/tests/calibration_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference calibration_reference",
+          "date": "2026-12-14",
+          "options": "Two folds; cross-validated cutoff and score curve; six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "tuned_cutoff_and_curve_match_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "model_selection",
+      "name": "TunedThresholdClassifierCV",
+      "tests": [
+        "benchmarks/tests/calibration_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "RidgeClassifier and three-neighbor bases, four noncontiguous classes, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "one_vs_rest_and_pairwise_decisions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multiclass",
+      "name": "OneVsOneClassifier",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "RidgeClassifier and three-neighbor bases, four noncontiguous classes, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "one_vs_rest_and_pairwise_decisions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multiclass",
+      "name": "OneVsRestClassifier",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "Code size 1.5; signed and binary alphabets, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "seeded_output_code_alphabets_and_decoding",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multiclass",
+      "name": "OutputCodeClassifier",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "Seeded ordering; hard and probability chain inputs, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "random_classifier_chain_with_hard_and_probability_features",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multioutput",
+      "name": "ClassifierChain",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "Three-neighbor base, separate class spaces and probabilities, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "independent_class_spaces_and_probabilities",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multioutput",
+      "name": "MultiOutputClassifier",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "Ridge alpha 1; independent outputs and ordered chain, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "independent_regression_and_ordered_regressor_chain",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multioutput",
+      "name": "MultiOutputRegressor",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference multi_reference",
+          "date": "2026-12-14",
+          "options": "Ridge alpha 1; independent outputs and ordered chain, six queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 12,
+          "status": "passed",
+          "test": "independent_regression_and_ordered_regressor_chain",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "multioutput",
+      "name": "RegressorChain",
+      "tests": [
+        "benchmarks/tests/multi_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "digits"
+        },
+        {
+          "case": "mnist-knn",
+          "revision": "74cd8c6",
+          "report": "docs/reliability/runs/mnist-knn.json"
+        },
+        {
+          "case": "mnist-knn",
+          "revision": "83d1363",
+          "report": "docs/reliability/runs/mnist-knn-before.json"
+        },
+        {
+          "case": "fashion-mnist-knn",
+          "revision": "74cd8c6",
+          "report": "docs/reliability/runs/fashion-mnist-knn.json"
+        },
+        {
+          "case": "fashion-mnist-knn",
+          "revision": "83d1363",
+          "report": "docs/reliability/runs/fashion-mnist-knn-before.json"
+        }
+      ],
+      "module": "neighbors",
+      "name": "KNeighborsClassifier",
+      "source": [
+        "src/neighbors/exact.rs"
+      ],
+      "tests": [
+        "tests/neighbors.rs"
+      ],
+      "theorems": [
+        {
+          "name": "panel_distance",
+          "path": "proofs/Neighbors.lean",
+          "scope": "Each panel lane follows the scalar order of squared-distance additions."
+        },
+        {
+          "name": "pixel_units",
+          "path": "proofs/Neighbors.lean",
+          "scope": "A common pixel unit multiplies all squared distances by its square."
+        }
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "kde"
+        }
+      ],
+      "module": "neighbors",
+      "name": "KernelDensity",
+      "source": [
+        "src/neighbors.rs"
+      ],
+      "tests": [
+        "tests/neighbors.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference rbm_reference",
+          "date": "2026-12-14",
+          "options": "Three binary inputs, batch size 2, rate 0.1, seed 7; fit, partial fit and Gibbs sampling.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 3,
+          "status": "passed",
+          "test": "rbm_fit_and_partial_fit_match_upstream",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "neural_network",
+      "name": "BernoulliRBM",
+      "tests": [
+        "benchmarks/tests/rbm_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "mnist-mlp",
+          "revision": "306ada4",
+          "report": "docs/reliability/runs/mnist-mlp.json"
+        },
+        {
+          "case": "mnist-mlp",
+          "revision": "b66e994",
+          "report": "docs/reliability/runs/mnist-mlp-before.json"
+        },
+        {
+          "case": "fashion-mnist-mlp",
+          "revision": "306ada4",
+          "report": "docs/reliability/runs/fashion-mnist-mlp.json"
+        },
+        {
+          "case": "fashion-mnist-mlp",
+          "revision": "b66e994",
+          "report": "docs/reliability/runs/fashion-mnist-mlp-before.json"
+        }
+      ],
+      "checks": [
+        {
+          "command": "cargo xtask reference rbm_reference",
+          "date": "2026-12-14",
+          "options": "3 tanh units, one ordered SGD batch, rate 0.05, alpha 0.01, seed 7; three-class probabilities.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 3,
+          "status": "passed",
+          "test": "mlp_classifier_matches_upstream",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "neural_network",
+      "name": "MLPClassifier",
+      "tests": [
+        "benchmarks/tests/rbm_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference rbm_reference",
+          "date": "2026-12-14",
+          "options": "3 tanh units, one ordered SGD batch, rate 0.05, alpha 0.01, seed 7; predictions.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 3,
+          "status": "passed",
+          "test": "mlp_regressor_matches_upstream",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "neural_network",
+      "name": "MLPRegressor",
+      "tests": [
+        "benchmarks/tests/rbm_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference composition_reference",
+          "date": "2026-12-14",
+          "options": "Two parallel feature branches; two held-out queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 3,
+          "status": "passed",
+          "test": "feature_union_matches_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "pipeline",
+      "name": "FeatureUnion",
+      "tests": [
+        "benchmarks/tests/composition_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference selection_reference",
+          "date": "2026-12-14",
+          "options": "Mean imputation, standard scaling, full one-hot and Ridge alpha 1. Two queries include NaN and an unseen category.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 4,
+          "status": "passed",
+          "test": "mixed_columns_and_pipeline_match_sklearn",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "pipeline",
+      "name": "Pipeline",
+      "tests": [
+        "benchmarks/tests/selection_reference.rs"
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "scale"
+        }
+      ],
+      "module": "preprocessing",
+      "name": "StandardScaler",
+      "source": [
+        "src/preprocessing.rs"
+      ],
+      "tests": [
+        "tests/checkpoints.rs"
+      ],
+      "theorems": [
+        {
+          "name": "centered_split",
+          "path": "proofs/Streaming.lean",
+          "scope": "Centered cross-products decompose across a split with fixed centers."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "Balanced classes, C=1.3, intercept scaling 1.5, tolerance 1e-8, five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 10,
+          "status": "passed",
+          "test": "binary_margins_and_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "LinearSVC",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "C=1.3, epsilon 0.15, intercept scaling 1.5, tolerance 1e-8, five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 8,
+          "status": "passed",
+          "test": "regression_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "LinearSVR",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "Nu 0.37, RBF gamma 0.65, tolerance 1e-8, five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 10,
+          "status": "passed",
+          "test": "binary_margins_and_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "NuSVC",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "smo_feasible",
+          "path": "proofs/Kernels.lean",
+          "scope": "A clipped two-coordinate update preserves the signed sum and box bounds."
+        },
+        {
+          "name": "smo_change",
+          "path": "proofs/Kernels.lean",
+          "scope": "Exact change of the quadratic dual for a feasible pair step."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "C=1.3, nu 0.37, RBF gamma 0.65, tolerance 1e-8, five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 8,
+          "status": "passed",
+          "test": "regression_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "NuSVR",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "smo_feasible",
+          "path": "proofs/Kernels.lean",
+          "scope": "A clipped two-coordinate update preserves the signed sum and box bounds."
+        },
+        {
+          "name": "smo_change",
+          "path": "proofs/Kernels.lean",
+          "scope": "Exact change of the quadratic dual for a feasible pair step."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "Nu 0.37, RBF gamma 0.65, tolerance 1e-8, four queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 6,
+          "status": "passed",
+          "test": "novelty_scores_offset_and_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "OneClassSVM",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "smo_feasible",
+          "path": "proofs/Kernels.lean",
+          "scope": "A clipped two-coordinate update preserves the signed sum and box bounds."
+        },
+        {
+          "name": "smo_change",
+          "path": "proofs/Kernels.lean",
+          "scope": "Exact change of the quadratic dual for a feasible pair step."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "Balanced classes, C=1.3, RBF gamma 0.65, tolerance 1e-8, five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 10,
+          "status": "passed",
+          "test": "binary_margins_and_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "SVC",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "smo_feasible",
+          "path": "proofs/Kernels.lean",
+          "scope": "A clipped two-coordinate update preserves the signed sum and box bounds."
+        },
+        {
+          "name": "smo_change",
+          "path": "proofs/Kernels.lean",
+          "scope": "Exact change of the quadratic dual for a feasible pair step."
+        }
+      ]
+    },
+    {
+      "checks": [
+        {
+          "command": "cargo xtask reference svm_reference",
+          "date": "2026-12-14",
+          "options": "C=1.3, epsilon 0.15, RBF gamma 0.65, tolerance 1e-8, five queries.",
+          "report": "docs/reliability/runs/reference-2026-12-14.txt",
+          "samples": 8,
+          "status": "passed",
+          "test": "regression_predictions",
+          "version": "Rust 1.100.1 · scikit-learn 1.10.0 · CPython 3.12.16"
+        }
+      ],
+      "module": "svm",
+      "name": "SVR",
+      "tests": [
+        "benchmarks/tests/svm_reference.rs"
+      ],
+      "theorems": [
+        {
+          "name": "smo_feasible",
+          "path": "proofs/Kernels.lean",
+          "scope": "A clipped two-coordinate update preserves the signed sum and box bounds."
+        },
+        {
+          "name": "smo_change",
+          "path": "proofs/Kernels.lean",
+          "scope": "Exact change of the quadratic dual for a feasible pair step."
+        }
+      ]
+    },
+    {
+      "benchmarks": [
+        {
+          "case": "poker",
+          "report": "docs/reliability/runs/poker.json"
+        }
+      ],
+      "module": "tree",
+      "name": "DecisionTreeClassifier",
+      "tests": [
+        "tests/tree.rs"
+      ],
+      "theorems": [
+        {
+          "name": "gini_gain_nonneg",
+          "path": "proofs/Baselines.lean",
+          "scope": "The cleared Gini gain is a sum of nonnegative squares."
+        }
+      ]
+    }
+  ]
+}

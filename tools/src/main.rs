@@ -6,6 +6,7 @@ mod catalog;
 mod chrome;
 mod notebooks;
 mod playbook;
+mod reliability;
 mod site;
 mod terrain;
 
@@ -21,10 +22,12 @@ Usage: cargo xtask <command>
   figures [--write] [ID ...]        Export PNGs and WebP previews from the staged lab
   cover [--write]                   Render the README banner from the staged playbook
   terrain [--write]                 Check or render the initial wireframe SVG
+  reliability [--write]             Check or refresh learner evidence dashboard
   dataset list                      Show opt-in benchmark datasets and integrity pins
   dataset fetch|verify NAME         Download a dataset or check local files offline
   dataset import NAME ARCHIVE       Verify and cache a local single-file dataset
   reference [TEST]                  Check Rust predictions against pinned scikit-learn
+  profile-neighbors                 Time exact distance, selection and voting on digits and MNIST
   benchmark [--rows N] [--repeats N]  Time native scaling, ridge and Gaussian KDE
   benchmark all [OPTIONS]           Compare native Rust with Python scikit-learn
   benchmark CASE [OPTIONS]          Run a single comparison (see benchmark --help)";
@@ -97,6 +100,7 @@ fn main() -> Result<()> {
         ["catalog"] => catalog::check(false),
         ["catalog", "--write"] => catalog::check(true),
         ["terrain"] | ["terrain", "--write"] => terrain::render(args.len() == 2),
+        ["reliability"] | ["reliability", "--write"] => reliability::check(args.len() == 2),
         ["lessons"] => playbook::lessons(),
         ["notebooks"] | ["notebooks", "--write"] => {
             // Cache core dependencies before running the offline cell project.
@@ -115,7 +119,7 @@ fn main() -> Result<()> {
                 std::thread::park();
             }
         }
-        ["dataset", ..] | ["reference"] | ["reference", _] => paired(&args),
+        ["dataset", ..] | ["reference"] | ["reference", _] | ["profile-neighbors"] => paired(&args),
         ["benchmark", "all", flags @ ..] => paired(flags),
         ["benchmark", mode, ..] if !mode.starts_with('-') || matches!(*mode, "--help" | "-h") => {
             paired(&args[1..])

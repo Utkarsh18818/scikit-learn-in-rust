@@ -209,6 +209,11 @@ fn worker(request: &Request, reference: Option<&Path>) -> Result<Worker> {
 }
 
 fn main() -> Result<()> {
+    if env::args().nth(1).as_deref() == Some("profile-neighbors") {
+        cache::MNIST.verify()?;
+        environment(true)?;
+        return real::profile_neighbors::run();
+    }
     if env::args().nth(1).as_deref() == Some("reference") {
         return reference_tests();
     }

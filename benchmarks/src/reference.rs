@@ -86,6 +86,27 @@ fn run(py: Python<'_>, request: &Request) -> Result<Worker> {
     );
     let kwargs = PyDict::new(py);
     let module = match job.case {
+        Case::AdultHist | Case::BikeHist => {
+            kwargs.set_item("max_iter", 40)?;
+            kwargs.set_item("max_bins", 64)?;
+            kwargs.set_item("max_leaf_nodes", 15)?;
+            kwargs.set_item("l2_regularization", 1.)?;
+            kwargs.set_item("early_stopping", false)?;
+            kwargs.set_item("random_state", job.seed)?;
+            "ensemble"
+        }
+        Case::MnistMlp | Case::FashionMnistMlp => {
+            kwargs.set_item("hidden_layer_sizes", (32,))?;
+            kwargs.set_item("solver", "sgd")?;
+            kwargs.set_item("max_iter", 3)?;
+            kwargs.set_item("batch_size", 128)?;
+            kwargs.set_item("learning_rate_init", 0.05)?;
+            kwargs.set_item("momentum", 0.)?;
+            kwargs.set_item("nesterovs_momentum", false)?;
+            kwargs.set_item("shuffle", false)?;
+            kwargs.set_item("random_state", job.seed)?;
+            "neural_network"
+        }
         Case::Movielens => {
             kwargs.set_item("alpha", 5e-7)?;
             kwargs.set_item("learning_rate", "constant")?;
@@ -222,9 +243,12 @@ fn run(py: Python<'_>, request: &Request) -> Result<Worker> {
             | Case::Logistic
             | Case::Covertype
             | Case::Adult
+            | Case::AdultHist
             | Case::Poker
             | Case::Mnist
             | Case::MnistKnn
+            | Case::MnistMlp
+            | Case::FashionMnistMlp
             | Case::FashionMnist
             | Case::FashionMnistKnn => {
                 inputs.push(y.mapv_into_any(|v| v as usize).into_pyarray(py).into_any())
@@ -232,6 +256,7 @@ fn run(py: Python<'_>, request: &Request) -> Result<Worker> {
             Case::Ridge
             | Case::Forest
             | Case::Bike
+            | Case::BikeHist
             | Case::Year
             | Case::Taxi
             | Case::TaxiFeb
@@ -287,7 +312,9 @@ fn run(py: Python<'_>, request: &Request) -> Result<Worker> {
     let method = match job.case {
         Case::Scale => "transform",
         Case::Kde => "score_samples",
-        Case::Logistic | Case::Adult | Case::Higgs | Case::Susy => "predict_proba",
+        Case::Logistic | Case::Adult | Case::AdultHist | Case::Higgs | Case::Susy => {
+            "predict_proba"
+        }
         _ => "predict",
     };
     let (inference, out) = measure(job.test, job.repeats, || {

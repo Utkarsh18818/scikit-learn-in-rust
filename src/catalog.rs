@@ -3,41 +3,4 @@ pub use ferrolearn_core::{Fit, FitTransform, PartialFit, Predict, Transform};
 #[doc(inline)]
 pub use ferrolearn_datasets as datasets;
 #[doc(inline)]
-pub use ferrolearn_kernel as gaussian_process;
-#[doc(inline)]
-pub use ferrolearn_model_sel as model_selection;
-#[doc(inline)]
-pub use ferrolearn_neural as neural_network;
-#[doc(inline)]
 pub use ferrolearn_sparse as sparse;
-
-pub mod calibration {
-    pub use ferrolearn_model_sel::{CalibratedClassifierCV, CalibrationMethod};
-}
-pub mod compose {
-    pub use ferrolearn_model_sel::TransformedTargetRegressor;
-    pub use ferrolearn_preprocess::{ColumnSelector, ColumnTransformer, Remainder};
-}
-pub mod mixture {
-    pub use ferrolearn_cluster::{
-        BayesianCovType, BayesianGaussianMixture, CovarianceType, GaussianMixture,
-    };
-}
-pub mod multiclass {
-    pub use ferrolearn_model_sel::{OneVsOneClassifier, OneVsRestClassifier, OutputCodeClassifier};
-}
-pub mod multioutput {
-    pub use ferrolearn_model_sel::{
-        ClassifierChain, MultiOutputClassifier, MultiOutputRegressor, RegressorChain,
-    };
-}
-pub mod pipeline {
-    pub use ferrolearn_core::pipeline::*;
-    pub use ferrolearn_model_sel::{FeatureUnion, make_pipeline, make_union};
-}
-pub mod svm {
-    pub use ferrolearn_linear::{
-        Kernel, LinearKernel, LinearSVC, LinearSVR, NuSVC, NuSVR, OneClassSVM, PolynomialKernel,
-        RbfKernel, SVC, SVR, SigmoidKernel,
-    };
-}

@@ -293,6 +293,61 @@ fn check_benchmarks(browser: &mut Browser, url: &str) -> Result<()> {
     Ok(())
 }
 
+fn check_evidence(browser: &mut Browser, url: &str) -> Result<()> {
+    browser.open(&format!("{url}reliability/"))?;
+    let links = browser.eval(r#"
+        const end = performance.now() + 5000;
+        while(!el('cards').children.length && performance.now()<end) await frame();
+        if(el('total').textContent !== '207' || el('cards').children.length !== 207)
+            throw Error('missing evidence inventory: '+el('matches').textContent);
+        const paths = new Set(Array.from(document.links, link => link.href));
+        for (const path of paths) {
+            const u = new URL(path);
+            if (u.origin === location.origin) {
+                if (!(await fetch(u, {method:'HEAD'})).ok) throw Error('missing '+path);
+            } else if (!path.startsWith('https://github.com/dmoliveira/scikit-learn-in-rust/blob/main/')) {
+                throw Error('unexpected evidence link '+path);
+            }
+        }
+        return paths.size;
+    "#)?;
+    for width in [1280, 390] {
+        browser.resize(width, 900, 1.)?;
+        let ok = browser.eval(r#"
+            const filter = (id, value) => {el(id).value=value; el(id).dispatchEvent(new Event('input'))};
+            filter('module',''); filter('status',''); filter('search','MNIST');
+            const cards=el('cards');
+            if(cards.children.length!==3) throw Error('dataset filter');
+            filter('status','passed'); filter('module','neural_network');
+            if(cards.children.length!==1 || !cards.textContent.includes('MLPClassifier'))
+                throw Error('combined filters');
+            for(const detail of cards.querySelectorAll('details')) detail.open=true;
+            await frame();
+            const table = cards.querySelector('table.quality');
+            if(!table?.caption || !table.querySelector('th[scope=row]') || !table.textContent.includes('Macro F1'))
+                throw Error('missing quality table or score');
+            if(!cards.textContent.includes('Peak MiB') || !cards.textContent.includes('Extra MiB'))
+                throw Error('missing phase-specific memory');
+            if(!cards.textContent.includes('cargo xtask benchmark mnist-mlp') ||
+               !cards.querySelector('a[href="runs/mnist-mlp.json"]'))
+                throw Error('missing benchmark command or raw report');
+            if(document.documentElement.scrollWidth>innerWidth) {
+                const outside = [...document.querySelectorAll('body *')].filter(node =>
+                    !node.closest('.table-wrap') && node.getBoundingClientRect().right>innerWidth);
+                throw Error(`evidence overflow at ${innerWidth}px: ${outside.slice(0,5).map(node=>node.outerHTML.slice(0,90))}`);
+            }
+            filter('module','');filter('status','');filter('search','higgs');
+            if(cards.querySelectorAll('a[href^="runs/higgs"]').length!==6 || cards.textContent.includes('SUSY'))
+                throw Error('scaling series filter');
+            filter('search','KNeighborsClassifier');
+            return cards.textContent.includes('panel_distance') && cards.querySelector('a[href^="https://github.com/"]').href.includes('/blob/main/');
+        "#)?;
+        ensure!(ok == true, "estimator evidence check failed at {width}px");
+    }
+    println!("Checked {links} evidence links and desktop/mobile filters");
+    Ok(())
+}
+
 fn check_books(browser: &mut Browser, url: &str) -> Result<()> {
     for (id, _) in BOOKS {
         browser.open(&format!("{url}notebooks/{id}.html"))?;
@@ -540,7 +595,12 @@ pub fn lessons() -> Result<()> {
         }
     }
     check_motion(&mut browser)?;
+    ensure!(
+        browser.eval("return el('evidenceLink').href")? == format!("{url}reliability/"),
+        "missing link to estimator evidence"
+    );
     check_benchmarks(&mut browser, &url)?;
+    check_evidence(&mut browser, &url)?;
     check_books(&mut browser, &url)?;
     browser.call("Page.addScriptToEvaluateOnNewDocument",json!({"source":"
         const get=HTMLCanvasElement.prototype.getContext;
@@ -593,6 +653,10 @@ pub fn live() -> Result<()> {
         "benchmarks/index.html",
         "benchmarks/report.json",
         "benchmarks/report.csv",
+        "reliability/index.html",
+        "reliability/style.css",
+        "reliability/app.js",
+        "reliability/evidence.json",
     ] {
         let deployed = browser.eval(&format!(
             "return (await fetch('{filename}',{{cache:'no-store'}})).text()"

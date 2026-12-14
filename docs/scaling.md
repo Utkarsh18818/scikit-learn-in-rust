@@ -1,0 +1,124 @@
+# Where do time and memory go?
+
+These are local measurements on an Apple M5 Pro, 64 GiB, macOS arm64,
+Rust 1.100.1 in release mode, scikit-learn 1.10.0, seed 42. See the
+[dataset guide](../BENCHMARKS.md) for opt-in downloads, splits and scoring.
+RSS is sampled during a separate warm-up. “Extra” means the peak minus the
+baseline at phase entry. Times are medians; machine load can change them.
+
+## Does scanning eight queries at once change the nearest neighbors?
+
+Compare `83d1363` and `74cd8c6` in separate builds, back to back per case:
+
+```sh
+cargo xtask benchmark mnist-knn --threads 8 --repeats 3
+cargo xtask benchmark fashion-mnist-knn --threads 8 --repeats 3
+cargo xtask benchmark covertype --threads 1 --repeats 9
+```
+
+| Held-out task | Rust inference before → after | Peak MiB before → after | Extra MiB before → after | Accuracy | scikit-learn time in second run |
+|---|---:|---:|---:|---:|---:|
+| MNIST 5-NN | 58.919 → 9.523 s | 728.80 → 729.94 | 2.73 → 3.91 | 0.968800 | 2.113 s |
+| Fashion-MNIST 5-NN | 58.632 → 9.998 s | 728.88 → 731.61 | 2.31 → 5.59 | 0.855400 | 2.381 s |
+| Covertype SGD | 12.135 → 7.277 ms | 260.89 → 260.89 | 7.19 → 7.16 | 0.712572 | 4.745 ms |
+
+Raw trials (JSON): MNIST [before](reliability/runs/mnist-knn-before.json) /
+[after](reliability/runs/mnist-knn.json), Fashion-MNIST
+[before](reliability/runs/fashion-mnist-knn-before.json) /
+[after](reliability/runs/fashion-mnist-knn.json), Covertype
+[before](reliability/runs/covertype-before.json) /
+[after](reliability/runs/covertype.json).
+
+All labels matched scikit-learn in both builds. The images have 784
+features, 60,000 training and 10,000 test rows. Each pass still compares
+600 million pairs. A full matrix of `f64` distances would take 4.8 GB.
+Instead the [scan](../src/neighbors/search.rs) packs eight queries by
+feature (49 KiB per panel here), reuses each training value across lanes
+and keeps at most `2k` candidates per lane. Only those candidates need
+partitioning; the final five neighbors vote. This moves the vectorizable
+loop across queries, leaving the addition order within each distance intact.
+The [Lean identity](../proofs/Neighbors.lean) covers the lane calculation;
+[Rust cases](../tests/neighbors.rs) exercise short panels, ties, layouts and
+extreme norms. Layouts outside the fast path can still use scalar search.
+
+### Is it worth optimizing the vote?
+
+With MNIST in the verified cache, run `cargo xtask profile-neighbors`.
+The [Rust profiler](../benchmarks/src/real/profile_neighbors.rs) reads digits
+from the pinned scikit-learn package. It takes the first 32 held-out queries
+from each split and runs one warm-up followed by seven single-thread trials
+in rotating order. These are medians in **milliseconds per 32 queries**:
+
+| Training set | Scalar distances | 8 lanes | 8 lanes, tile 256 | 8 lanes, tile 32 | Select five | Vote |
+|---|---:|---:|---:|---:|---:|---:|
+| Digits, 1,437 × 64 | 0.964 | 0.437 | 0.464 | 0.464 | 0.043 | 0.000310 |
+| MNIST, 60,000 × 784 | 649.02 | 136.24 | 137.64 | 140.68 | 0.563 | 0.000240 |
+
+Each tile reuses 256 or 32 training rows across four panels. Neither size
+improved the median here. Distance computation dominated even after packing
+the queries. All squared distances agreed exactly with scalar evaluation;
+the selected IDs, distances and labels matched the public Rust estimators.
+
+The profiler isolates the arithmetic: it packs queries before timing, stores
+two fixed-size batches of squared distances for comparison and replay
+(29.3 MiB total on MNIST), and averages 1,024 vote passes per trial. The
+estimator combines distance and selection without these buffers. Use the
+full paired runs above for end-to-end prediction and memory. An independent
+[M1 Pro experiment by WamiqAdnan](https://github.com/dmoliveira/scikit-learn-in-rust/pull/36)
+also tested widths beyond the current 1,024-feature limit.
+
+An independent [Xeon 6975P-C x86 run](https://github.com/Utkarsh18818/scikit-learn-in-rust/blob/599ca4fec50e659a7508261f105e3eab8893d82c/docs/benchmarks/knn-profile-2026-12-14.txt)
+also found its 32-row/64-feature tiled candidate slower than the ordinary panel
+on both digits and MNIST. With one worker and five warmed trials on all 60,000
+MNIST training rows and 257 held-out queries, scan-and-uniform-vote medians were
+32.00 / 2.28 / 2.70 s for scalar / panel / tiled. Neighbor IDs and distances
+matched scalar exactly, and labels agreed with scikit-learn. These kernel trials
+use different query counts and timing boundaries from the 32-query arithmetic
+probe above.
+
+## How much do validation and allocations cost?
+
+On 116,203 Covertype test rows, checking dense inputs once avoids six
+rescans. Writing directly into seven output columns avoids seven temporary
+vectors. The [allocation profile](profile-dense.md) separates these effects
+and explains why smaller Ridge blocks and alternative tree traversal orders
+were rejected. YearPredictionMSD (463,715 training rows, 90 features,
+8,192-row updates, three repeats) took 402.9 / 361.3 ms to fit at one / two
+threads with 13.92 / 13.45 MiB peak and 7.47 / 7.00 MiB extra. Both achieved
+RMSE 9.510161 and maximum absolute prediction difference below 8e-12.
+Compare [one worker](reliability/runs/year.json) with
+[two](reliability/runs/year-t2.json).
+
+## What stays bounded when training rows grow?
+
+Use the same 500,000 test rows and one unshuffled binary SGD pass for
+each prefix. Substitute `susy` for `higgs`, set `--threads` to 1 or 4,
+and try `--train-rows 100000`, `--train-rows 1000000` or omit it for full.
+
+```sh
+cargo xtask benchmark higgs --batch-rows 8192 --threads 1 --repeats 3
+```
+
+| Data | Train rows | Shared preparation s, 1 / 4 | Rust fit ms, 1 / 4 | Peak + extra MiB, 1 thread | Peak + extra MiB, 4 threads | ROC AUC |
+|---|---:|---:|---:|---:|---:|---:|
+| SUSY | 100,000 | 22.12 / 19.32 | 18.5 / 16.5 | 10.66 (4.19) | 9.58 (3.06) | 0.853242 |
+| SUSY | 1,000,000 | 23.54 / 25.30 | 101.1 / 154.3 | 10.81 (4.31) | 10.81 (4.34) | 0.852666 |
+| SUSY | 4,500,000 | 28.74 / 23.81 | 1,123.5 / 856.2 | 10.89 (4.41) | 9.56 (3.09) | 0.856877 |
+| HIGGS | 100,000 | 60.79 / 37.52 | 18.7 / 10.2 | 12.50 (6.03) | 8.88 (2.41) | 0.669474 |
+| HIGGS | 1,000,000 | 73.78 / 64.40 | 241.0 / 549.1 | 12.58 (6.11) | 10.81 (4.34) | 0.660482 |
+| HIGGS | 10,500,000 | 73.26 / 237.66 | 2,541.9 / 6,892.1 | 12.66 (6.16) | 10.83 (4.34) | 0.666188 |
+
+Search for HIGGS or SUSY in the [evidence dashboard](https://dmoliveira.github.io/scikit-learn-in-rust/reliability/)
+to inspect all twelve reports by training size and thread budget.
+Parentheses show the part of the peak above the baseline. Probability
+differences from scikit-learn were below 5e-15 throughout. Locating the
+fixed test tail requires reading the compressed stream even with a short
+training prefix. Disk reads and input conversion are outside estimator
+timings. The held-out matrix is loaded separately for inference.
+
+The update for row *i+1* depends on row *i*. Four workers are a budget,
+not four independent models. The large variation in shared preparation,
+especially on HIGGS, shows why these runs on a busy host cannot establish
+parallel speedups. The stable fit memory footprint is the useful result.
+When jobs **are** independent, such as CV folds, use a separate
+[workspace bound](bounded-folds.md) and merge in index order.

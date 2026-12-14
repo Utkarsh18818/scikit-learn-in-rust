@@ -1,4 +1,7 @@
-//! An experimental Rust project for exploring classical machine learning.
+//! An experimental, community-driven Rust library for studying machine learning
+//! algorithms. Developed with AI assistance to support scientific learning,
+//! exploration, and collaboration.
+//!
 //! Explore the [interactive playbook](https://dmoliveira.github.io/scikit-learn-in-rust/)
 //! or try a fitted model on your own data:
 //! ```
@@ -16,7 +19,9 @@ pub type Labels = Array1<usize>;
 pub type Error = &'static str;
 pub type Result<T> = std::result::Result<T, Error>;
 
+pub mod calibration;
 pub mod cluster;
+pub mod compose;
 pub mod covariance;
 pub mod cross_decomposition;
 pub mod csr;
@@ -27,6 +32,7 @@ pub mod ensemble;
 pub mod feature_extraction;
 pub mod feature_selection;
 pub mod frozen;
+pub mod gaussian_process;
 pub mod impute;
 pub mod isotonic;
 pub mod kernel_approximation;
@@ -36,13 +42,22 @@ pub mod linear_model;
 mod logit;
 pub mod manifold;
 pub mod metrics;
+pub mod mixture;
+pub mod model_selection;
 mod mt19937;
+pub mod multiclass;
+pub mod multioutput;
 pub mod naive_bayes;
 pub mod neighbors;
+pub mod neural_network;
+mod parallel;
+pub mod pipeline;
 pub mod preprocessing;
 pub mod random_projection;
 pub mod semi_supervised;
+pub mod svm;
 pub mod tree;
+pub mod workflow;
 
 #[cfg(feature = "full")]
 mod catalog;

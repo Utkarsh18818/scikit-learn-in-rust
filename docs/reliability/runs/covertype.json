@@ -1,0 +1,141 @@
+{
+  "unix_seconds": 1797246662,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "covertype",
+      "train": 464809,
+      "test": 116203,
+      "features": 54,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 9,
+      "name": "UCI Covertype",
+      "model": "SGDClassifier",
+      "parameters": "One-vs-rest log loss, L2 α = 1e-4, constant η = 0.01, one averaged epoch",
+      "dataset": {
+        "id": "covertype",
+        "shape": "581,012 rows × 54 predictors",
+        "source": "https://archive.ics.uci.edu/dataset/31/covertype",
+        "terms": "UCI · CC BY 4.0",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/covtype/covtype.data.gz",
+            "bytes": 11240707,
+            "sha256": "614360d0257557dd1792834a85a1cdebfadc3c4f30b011d56afee7ffb5b15771"
+          }
+        ]
+      },
+      "prepare_ms": 488.164625,
+      "prepare_peak_mib": 298.40625,
+      "prepare_extra_mib": 291.34375,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            585.455875,
+            585.889292,
+            581.32125,
+            587.4682919999999,
+            581.721583,
+            582.678417,
+            578.9143329999999,
+            589.233833,
+            580.0788329999999
+          ],
+          "median_ms": 582.678417,
+          "rows_per_second": 797711.0296844924,
+          "baseline_mib": 205.171875,
+          "peak_mib": 205.65625,
+          "extra_mib": 0.484375
+        },
+        "inference": {
+          "trials_ms": [
+            7.135167,
+            7.277083,
+            7.3304160000000005,
+            7.228666,
+            7.236375,
+            8.052416,
+            7.2940000000000005,
+            7.077583,
+            7.2983329999999995
+          ],
+          "median_ms": 7.277083,
+          "rows_per_second": 15968348.856265621,
+          "baseline_mib": 253.734375,
+          "peak_mib": 260.890625,
+          "extra_mib": 7.15625
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            384.011125,
+            381.906583,
+            381.5865,
+            389.364875,
+            378.954875,
+            377.79195799999997,
+            380.269708,
+            406.225625,
+            392.87575000000004
+          ],
+          "median_ms": 381.906583,
+          "rows_per_second": 1217075.1191267106,
+          "baseline_mib": 314.75,
+          "peak_mib": 320.3125,
+          "extra_mib": 5.5625
+        },
+        "inference": {
+          "trials_ms": [
+            4.778333,
+            4.763542,
+            4.745333,
+            4.597875,
+            4.648208,
+            4.731958,
+            4.786958,
+            4.757125,
+            4.691708
+          ],
+          "median_ms": 4.745333,
+          "rows_per_second": 24487849.430166442,
+          "baseline_mib": 368.546875,
+          "peak_mib": 381.375,
+          "extra_mib": 12.828125
+        }
+      },
+      "fit_ratio": 0.6554328628925344,
+      "inference_ratio": 0.652092741006252,
+      "scores": [
+        {
+          "name": "Accuracy",
+          "higher_is_better": true,
+          "rust": 0.7125719645792278,
+          "python": 0.7125719645792278,
+          "dummy": 0.48947101193600856
+        },
+        {
+          "name": "Macro F1",
+          "higher_is_better": true,
+          "rust": 0.4115189308624547,
+          "python": 0.4115189308624547,
+          "dummy": 0.09389162960034401
+        },
+        {
+          "name": "Balanced accuracy",
+          "higher_is_better": true,
+          "rust": 0.41423397858347133,
+          "python": 0.41423397858347133,
+          "dummy": 0.14285714285714285
+        }
+      ],
+      "comparison": {
+        "name": "Label agreement",
+        "value": 1.0
+      }
+    }
+  ]
+}

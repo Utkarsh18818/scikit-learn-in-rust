@@ -4,12 +4,16 @@ use sklearn_rust::{
     Labels, Matrix,
     cluster::{CentroidInit, KMeans},
     csr::Features,
-    ensemble::RandomForestRegressor,
+    ensemble::{
+        HistBoostingOptions, HistGradientBoostingClassifier, HistGradientBoostingRegressor,
+        RandomForestRegressor,
+    },
     linear_model::{
         LogisticRegression, Ridge, RidgeStats, SGDClassifier, SGDRegressor, SgdClassifierFit,
         SgdLoss, SgdOptions, SgdRate,
     },
     neighbors::{KNeighborsClassifier, KernelDensity},
+    neural_network::{MLPClassifier, MlpOptions},
     preprocessing::StandardScaler,
     tree::DecisionTreeClassifier,
 };
@@ -259,6 +263,15 @@ pub fn run(request: &Request) -> Result<Worker> {
         return stream_ridge(request, rows);
     }
     let (x, y) = request.split(true)?;
+    let histogram = || HistBoostingOptions {
+        max_iter: 40,
+        max_bins: 64,
+        max_leaf_nodes: Some(15),
+        l2_regularization: 1.,
+        early_stopping: Some(false),
+        random_state: request.job.seed.into(),
+        ..Default::default()
+    };
     match request.job.case {
         Case::Higgs
         | Case::Susy
@@ -266,6 +279,51 @@ pub fn run(request: &Request) -> Result<Worker> {
         | Case::Movielens
         | Case::Criteo
         | Case::CriteoSmall => unreachable!(),
+        Case::AdultHist => bench(
+            request,
+            (x, y.mapv_into_any(|v| v as usize)),
+            |(x, y)| {
+                HistGradientBoostingClassifier {
+                    options: histogram(),
+                }
+                .fit(x, y)
+            },
+            |m, q| m.predict_proba(q),
+            |p| p.into_iter().collect(),
+        ),
+        Case::BikeHist => bench(
+            request,
+            (x, y),
+            |(x, y)| {
+                HistGradientBoostingRegressor {
+                    options: histogram(),
+                }
+                .fit(x, y)
+            },
+            |m, q| m.predict(q),
+            |p| p.to_vec(),
+        ),
+        Case::MnistMlp | Case::FashionMnistMlp => {
+            let classifier = MLPClassifier {
+                options: MlpOptions {
+                    hidden_layer_sizes: vec![32],
+                    max_iter: 3,
+                    batch_size: 128,
+                    learning_rate: 0.05,
+                    shuffle: false,
+                    tol: None,
+                    seed: request.job.seed,
+                    ..Default::default()
+                },
+            };
+            bench(
+                request,
+                (x, y.mapv_into_any(|v| v as usize)),
+                |(x, y)| classifier.fit(x, y),
+                |m, q| m.predict(q),
+                |p| p.mapv(|v| v as f64).to_vec(),
+            )
+        }
         Case::MnistKnn | Case::FashionMnistKnn => batch_classifier(
             request,
             x,

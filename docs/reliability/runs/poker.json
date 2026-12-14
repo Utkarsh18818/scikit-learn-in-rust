@@ -1,0 +1,130 @@
+{
+  "unix_seconds": 1797225961,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "poker",
+      "train": 25010,
+      "test": 1000000,
+      "features": 10,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "name": "UCI Poker Hand",
+      "model": "DecisionTreeClassifier",
+      "parameters": "Gini, depth ≤ 12, 8,192-row prediction batches",
+      "dataset": {
+        "id": "poker",
+        "shape": "1,025,010 hands × 10 predictors",
+        "source": "https://archive.ics.uci.edu/dataset/158/poker+hand",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/poker/poker-hand-training-true.data",
+            "bytes": 613694,
+            "sha256": "37becdf87d5f8cbf2b91d6471e965a25b86cb4a6d878c0f94a4025969fca464f"
+          },
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/poker/poker-hand-testing.data",
+            "bytes": 24538333,
+            "sha256": "3cd75958e19dd321ed5ca3f7f154c0f6aad544aab9f37731ac545b5f66b232c7"
+          }
+        ]
+      },
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            102.559042,
+            106.969041,
+            73.592917
+          ],
+          "median_ms": 102.559042,
+          "rows_per_second": 243859.5321512461,
+          "baseline_mib": 8.859375,
+          "peak_mib": 10.6875,
+          "extra_mib": 1.828125
+        },
+        "inference": {
+          "trials_ms": [
+            248.46517,
+            233.57233599999998,
+            248.390578
+          ],
+          "median_ms": 248.390578,
+          "rows_per_second": 4025917.6014317255,
+          "baseline_mib": 11.265625,
+          "peak_mib": 12.25,
+          "extra_mib": 0.984375
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            66.649708,
+            66.813583,
+            68.046792
+          ],
+          "median_ms": 66.813583,
+          "rows_per_second": 374325.08297003026,
+          "baseline_mib": 119.484375,
+          "peak_mib": 121.5,
+          "extra_mib": 2.015625
+        },
+        "inference": {
+          "trials_ms": [
+            210.122585,
+            202.774539,
+            248.538756
+          ],
+          "median_ms": 210.122585,
+          "rows_per_second": 4759126.678362538,
+          "baseline_mib": 124.5625,
+          "peak_mib": 125.328125,
+          "extra_mib": 0.765625
+        }
+      },
+      "fit_ratio": 0.6514645778380027,
+      "inference_ratio": 0.8459362134098338,
+      "scores": [
+        {
+          "name": "Accuracy",
+          "higher_is_better": true,
+          "rust": 0.516143,
+          "python": 0.516345,
+          "dummy": 0.501209
+        },
+        {
+          "name": "Macro F1",
+          "higher_is_better": true,
+          "rust": 0.14811096976133933,
+          "python": 0.14397903328478903,
+          "dummy": 0.06677404678495799
+        },
+        {
+          "name": "Balanced accuracy",
+          "higher_is_better": true,
+          "rust": 0.14023661747925598,
+          "python": 0.1369664505691358,
+          "dummy": 0.1
+        }
+      ],
+      "comparison": {
+        "name": "Label agreement",
+        "value": 0.975435,
+        "test_counts": [
+          501209,
+          422498,
+          47622,
+          21121,
+          3885,
+          1996,
+          1424,
+          230,
+          12,
+          3
+        ]
+      }
+    }
+  ]
+}

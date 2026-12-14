@@ -89,6 +89,7 @@ fn three(out: &Path) -> Result<()> {
 }
 
 pub fn stage() -> Result<()> {
+    super::reliability::check(false)?;
     super::run(super::cargo().args([
         "doc",
         "--locked",
@@ -174,6 +175,7 @@ fn file(root: &Path, url: &str) -> Option<(fs::File, &'static str)> {
         "css" => "text/css",
         "js" | "mjs" => "text/javascript",
         "json" => "application/json",
+        "txt" | "md" => "text/plain; charset=utf-8",
         "csv" => "text/csv; charset=utf-8",
         "ipynb" => "application/x-ipynb+json",
         "woff2" => "font/woff2",

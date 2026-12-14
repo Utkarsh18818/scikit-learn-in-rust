@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101417">
+  <meta name="description" content="Browse traceable source, test, theorem and benchmark evidence for scikit-learn-in-rust estimators.">
+  <title>Evidence · Scikit-learn in Rust</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#results">Skip to estimator evidence</a>
+  <header class="wrap">
+    <a class="brand" href="../index.html"><span aria-hidden="true">◉</span> Scikit-learn in Rust</a>
+    <a class="back" href="../#catalog">Estimator finder <span aria-hidden="true">↗</span></a>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <p class="eyebrow"><i></i> Estimator reliability</p>
+      <h1 id="title">What did we <em>test?</em></h1>
+      <p class="intro">Find a model or dataset. Open a comparison to see its sample size, settings and results. A pass applies to the named test. Lean checks the stated mathematics, not the Rust implementation or floating-point rounding.</p>
+      <p><a href="https://github.com/dmoliveira/scikit-learn-in-rust/blob/main/docs/coverage.md">Options, formats and persistence</a> · <a href="https://github.com/dmoliveira/scikit-learn-in-rust/blob/main/docs/scaling.md">Scaling lessons</a> · <a href="../benchmarks/">Benchmark charts</a></p>
+    </section>
+    <section class="summary" aria-label="Inventory evidence summary">
+      <div><strong id="total">—</strong><span>inventory paths</span></div>
+      <div><strong id="imported">—</strong><span>mapped paths</span></div>
+      <div><strong id="unknown">—</strong><span>unknown mappings</span></div>
+      <div><strong id="untested">—</strong><span>mapped, no result</span></div>
+      <div><strong id="passed">—</strong><span>explicit passes</span></div>
+      <div><strong id="failed">—</strong><span>explicit failures</span></div>
+    </section>
+    <section class="guide" aria-label="Status definitions">
+      <p><b>Unknown</b> No checks have been mapped here yet. The source may still have tests.</p>
+      <p><b>Untested</b> Evidence is linked, but no explicit reference result is recorded here.</p>
+      <p><b>Passed / failed</b> The latest result for each mapped test counts. Any failure makes the path fail. Several paths may share a test.</p>
+    </section>
+    <section id="results" aria-labelledby="list-title">
+      <div class="list-heading">
+        <div><p class="eyebrow">207 paths · searchable</p><h2 id="list-title">Estimator evidence</h2></div>
+      </div>
+      <p class="key">Higher ↑ or lower ↓ is better. Benchmark results describe one run and never set the test status.</p>
+      <form class="filters" role="search" onsubmit="return false">
+        <label class="sr-only" for="search">Filter by estimator, module or dataset</label>
+        <input id="search" type="search" placeholder="Try Ridge, MNIST or svm…" autocomplete="off">
+        <label class="sr-only" for="status">Filter by evidence status</label>
+        <select id="status">
+          <option value="">All statuses</option>
+          <option value="unknown">Unknown</option>
+          <option value="untested">Untested</option>
+          <option value="passed">Passed</option>
+          <option value="failed">Failed</option>
+        </select>
+        <label class="sr-only" for="module">Filter by module</label>
+        <select id="module"><option value="">All modules</option></select>
+      </form>
+      <p id="matches" role="status" aria-live="polite"></p>
+      <div id="cards" class="cards"></div>
+    </section>
+    <footer>
+      <p>Evidence is curated explicitly and checked offline.</p>
+      <p><code>cargo xtask reliability</code> checks references and generated data.<br><code>cargo xtask reliability --write</code> refreshes it.</p>
+      <a href="https://github.com/dmoliveira/scikit-learn-in-rust/blob/main/docs/reliability/README.md">Input format and limits ↗</a>
+    </footer>
+  </main>
+</body>
+</html>

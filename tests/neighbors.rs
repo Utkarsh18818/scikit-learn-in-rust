@@ -83,6 +83,34 @@ fn wide_query_panels_match_individual_searches_including_ties_and_extreme_norms(
 }
 
 #[test]
+fn image_panels_keep_scalar_rounding_and_check_the_last_partial_panel() -> Result<()> {
+    let pixels = 28 * 28;
+    let mut x = Matrix::from_shape_fn((33, pixels), |(i, j)| {
+        ((i * 31 + j * 7) % 256) as f64 / 255.
+    });
+    // The first two squared distances from zero differ by one ulp, but
+    // their square roots tie. The earlier row must win even at k = 1.
+    for i in 0..2 {
+        x.row_mut(i).fill(0.);
+        x[[i, 0]] = 1.;
+    }
+    x[[0, pixels - 1]] = 2_f64.powi(-26);
+    let mut q = Matrix::from_shape_fn((pixels, 15), |(j, i)| x[[i + 2, j]]).reversed_axes();
+    q.row_mut(14).fill(0.);
+    let index = NearestNeighbors::new().fit(&x)?;
+    let strided = x.t().as_standard_layout().into_owned().reversed_axes();
+    let scalar = NearestNeighbors::new().fit_owned(strided)?;
+    for k in [1, 5] {
+        let graph = index.kneighbors(Some(&q), Some(k))?;
+        assert_eq!(graph, scalar.kneighbors(Some(&q), Some(k))?);
+        assert_eq!(graph[14][0], (0, 1.));
+    }
+    q.row_mut(14).fill(f64::MAX);
+    assert!(index.kneighbors(Some(&q), Some(1)).is_err());
+    Ok(())
+}
+
+#[test]
 fn wide_votes_match_single_queries_for_small_and_large_class_sets() -> Result<()> {
     let x = Matrix::from_shape_fn((113, 23), |(i, j)| ((i * (j + 11)) as f64).cos());
     let mut q = Matrix::from_shape_fn((19, 23), |(i, j)| ((i * j) as f64).sin());
@@ -116,25 +144,41 @@ fn image_search_matches_full_sort_across_layouts_and_panel_tails() -> Result<()>
             let x = match train_layout {
                 0 => train.clone(),
                 1 => train.t().as_standard_layout().into_owned().reversed_axes(),
-                _ => train.slice(ndarray::s![..;-1, ..]).to_owned().slice_move(ndarray::s![..;-1, ..]),
+                _ => train
+                    .slice(ndarray::s![..;-1, ..])
+                    .to_owned()
+                    .slice_move(ndarray::s![..;-1, ..]),
             };
             let index = NearestNeighbors::new().fit_owned(x)?;
             for count in [7, 8, 9, 17] {
-                let packed = Matrix::from_shape_fn((count, width), |(i, j)| ((i % 11) * (j + 5) % 13) as f64);
+                let packed = Matrix::from_shape_fn((count, width), |(i, j)| {
+                    ((i % 11) * (j + 5) % 13) as f64
+                });
                 for query_layout in 0..3 {
                     let queries = match query_layout {
                         0 => packed.clone(),
                         1 => packed.t().as_standard_layout().into_owned().reversed_axes(),
-                        _ => packed.slice(ndarray::s![..;-1, ..]).to_owned().slice_move(ndarray::s![..;-1, ..]),
+                        _ => packed
+                            .slice(ndarray::s![..;-1, ..])
+                            .to_owned()
+                            .slice_move(ndarray::s![..;-1, ..]),
                     };
                     for k in [1, 5, 40] {
                         let found = index.kneighbors(Some(&queries), Some(k))?;
                         for (query, actual) in queries.rows().into_iter().zip(found) {
-                            let mut all: Vec<_> = train.rows().into_iter().enumerate().map(|(id, row)| {
-                                let squared = query.iter().zip(row).fold(0., |sum, (&a, &b)| sum + (a-b)*(a-b));
-                                (id, squared.sqrt())
-                            }).collect();
-                            all.sort_by(|a,b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
+                            let mut all: Vec<_> = train
+                                .rows()
+                                .into_iter()
+                                .enumerate()
+                                .map(|(id, row)| {
+                                    let squared = query
+                                        .iter()
+                                        .zip(row)
+                                        .fold(0., |sum, (&a, &b)| sum + (a - b) * (a - b));
+                                    (id, squared.sqrt())
+                                })
+                                .collect();
+                            all.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
                             assert_eq!(actual, all[..k]);
                         }
                     }

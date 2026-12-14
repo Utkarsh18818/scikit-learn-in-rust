@@ -1,0 +1,10 @@
+cargo xtask reference gp_reference
+Rust 1.100.1 • scikit-learn 1.10.0 • CPython 3.12.16 • macOS arm64 • 2026-12-15
+
+running 4 tests
+test binary_laplace ... ok
+test multiclass_one_vs_rest ... ok
+test normalized_regression_with_ard_and_white_noise ... ok
+test optimized_rbf_regression ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.76s

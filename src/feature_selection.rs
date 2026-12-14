@@ -1,15 +1,58 @@
-//! Apply a univariate scoring function and select features by rank or p-value.
+//! Univariate and model-based feature selection.
 use crate::{
     Axis, Matrix, Result, Vector, check,
     csr::{CsrMatrix, Features},
 };
 mod scores;
+mod selectors;
 pub use scores::{chi2, f_classif, f_regression, r_regression};
+pub use selectors::FeatureSelection;
+
+/// Recursive feature elimination; defaults to half the features, step one.
+/// Dense supervised data and a callback returning finite per-column importances
+/// are required. Magnitudes are ranked and ties remove earlier columns.
+#[derive(Clone, Copy, Debug)]
+pub struct RFE {
+    pub n_features: Option<usize>,
+    pub step: usize,
+}
+
+/// Cross-validated RFE; defaults to one minimum feature, step one and five
+/// deterministic unshuffled contiguous folds. Scores must be maximized.
+#[derive(Clone, Copy, Debug)]
+pub struct RFECV {
+    pub min_features: usize,
+    pub step: usize,
+    pub folds: usize,
+}
+
+/// Select absolute model importances at least `threshold` (default zero).
+/// Dense supervised data only; no prefit or automatic threshold support.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct SelectFromModel {
+    pub threshold: f64,
+}
+
+/// Greedy forward or backward cross-validated selection. Defaults to forward,
+/// half the features and five deterministic unshuffled contiguous folds.
+/// Scores must be maximized; stratification and tolerance are not supported.
+#[derive(Clone, Copy, Debug)]
+pub struct SequentialFeatureSelector {
+    pub n_features: Option<usize>,
+    pub backward: bool,
+    pub folds: usize,
+}
 
 #[cfg(feature = "full")]
-pub use ferrolearn_preprocess::{
-    RFE, RFECV, ScoreFunc, SelectFromModel, SequentialFeatureSelector, feature_selection as backend,
-};
+pub use ferrolearn_preprocess::ScoreFunc;
+
+/// Previous FerroLearn selectors, including those defined outside its
+/// `feature_selection` module.
+#[cfg(feature = "full")]
+pub mod backend {
+    pub use ferrolearn_preprocess::feature_selection::*;
+    pub use ferrolearn_preprocess::{RFE, RFECV, SequentialFeatureSelector};
+}
 
 /// Keep features whose population variance is strictly above the threshold.
 pub struct VarianceThreshold(pub f64);

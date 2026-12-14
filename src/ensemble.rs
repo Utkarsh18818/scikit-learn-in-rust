@@ -1,4 +1,34 @@
-//! Parallel tree ensembles, weighted voting and stacking with out-of-fold predictions.
+//! Tree ensembles, weighted voting and stacking with out-of-fold predictions.
+// Keep the original FerroLearn submodules reachable with `full`.
+#[path = "ensemble/adaboost.rs"]
+mod native_adaboost;
+#[path = "ensemble/bagging.rs"]
+mod native_bagging;
+mod voting_classifier;
+pub use native_adaboost::{
+    AdaBoostClassifier, AdaBoostLoss, AdaBoostOptions, AdaBoostRegressor, FittedAdaBoostClassifier,
+    FittedAdaBoostRegressor,
+};
+pub use native_bagging::{
+    BaggingClassifier, BaggingOptions, BaggingRegressor, FittedBaggingClassifier,
+    FittedBaggingRegressor,
+};
+pub use voting_classifier::{
+    FittedVotingClassifier, ProbabilityPredictor, ProbabilityTrainer, VotingClassifier,
+};
+
+mod histogram;
+pub use histogram::{
+    FittedHistGradientBoostingClassifier, FittedHistGradientBoostingRegressor, HistBoostedTrees,
+    HistBoostingOptions, HistGradientBoostingClassifier, HistGradientBoostingRegressor, HistNode,
+    HistTree,
+};
+
+#[path = "ensemble/random_trees_embedding.rs"]
+mod embedding;
+#[path = "ensemble/isolation_forest.rs"]
+mod isolation;
+mod random_partition;
 pub use crate::tree::{
     ClassificationCriterion, MaxFeatures,
     boosting::{
@@ -11,10 +41,12 @@ pub use crate::tree::{
     },
 };
 use crate::{Array1, Axis, Labels, Matrix, Result, Vector, check, classes, folds, supervised};
+pub use embedding::{FittedRandomTreesEmbedding, RandomTreesEmbedding};
 #[cfg(feature = "full")]
 pub use ferrolearn_tree as backend;
 #[cfg(feature = "full")]
 pub use ferrolearn_tree::*;
+pub use isolation::{FittedIsolationForest, IsolationForest};
 
 pub type Predictor<T> = Box<dyn Fn(&Matrix) -> Result<Array1<T>> + Send + Sync>;
 pub type Trainer<T> = Box<dyn Fn(&Matrix, &Array1<T>) -> Result<Predictor<T>>>;

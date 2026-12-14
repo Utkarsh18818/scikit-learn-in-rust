@@ -1,9 +1,12 @@
 //! Stratified logistic paths. Mask held-out rows with zero weights so
 //! workers share the input matrix, including its sparse representation.
 use super::{LogisticModel, LogisticRegression, Objective, likelihood};
-use crate::{Axis, Labels, Matrix, Result, Vector, argmax, csr::Features, stratified_folds};
+use crate::{
+    Axis, Labels, Matrix, Result, Vector, argmax, csr::Features, parallel::try_map_bounded,
+    stratified_folds,
+};
 use ndarray::{Array2, Array3, Array4, Array5, s};
-use rayon::prelude::*;
+use std::num::NonZeroUsize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum LogisticScore {
@@ -77,6 +80,7 @@ pub struct LogisticRegressionCV {
     pub refit: bool,
     /// Retaining every coefficient costs folds × candidates × parameters.
     pub store_paths: bool,
+    /// Limit simultaneous training workspaces independently of Rayon.
     pub parallel_folds: usize,
 }
 
@@ -222,13 +226,14 @@ impl LogisticRegressionCV {
     }
 
     fn train(&self, x: Features<'_>, y: &Labels, w: Option<&Vector>) -> Result<LogisticSelection> {
-        if self.parallel_folds == 0
-            || self.alphas.is_empty()
+        let invalid = "need nonnegative penalties, ratios in [0,1] and positive parallel_folds";
+        let width = NonZeroUsize::new(self.parallel_folds).ok_or(invalid)?;
+        if self.alphas.is_empty()
             || self.l1_ratios.is_empty()
             || self.alphas.iter().any(|&a| a < 0. || !a.is_finite())
             || self.l1_ratios.iter().any(|r| !(0.0..=1.).contains(r))
         {
-            return Err("need nonnegative penalties, ratios in [0,1] and positive parallel_folds");
+            return Err(invalid);
         }
         let opts = LogisticRegression {
             alpha: 0.,
@@ -249,14 +254,11 @@ impl LogisticRegressionCV {
         let mut init = vec![0.; obj.dim()];
         let (mut alpha, mut ratio, mut converged) = (0., 0., true);
         let fraction = 1. / self.cv as f64;
-        // Reduce in fold order, independent of the Rayon worker count.
-        for (batch, tests) in folds.chunks(self.parallel_folds).enumerate() {
-            let results = tests
-                .par_iter()
-                .map(|test| self.fold(&obj, test))
-                .collect::<Result<Vec<_>>>()?;
-            for (j, fold) in results.into_iter().enumerate() {
-                let i = batch * self.parallel_folds + j;
+        try_map_bounded(
+            folds.len(),
+            width,
+            |i| self.fold(&obj, &folds[i]),
+            |i, fold| {
                 scores.index_axis_mut(Axis(0), i).assign(&fold.scores);
                 n_iter.index_axis_mut(Axis(0), i).assign(&fold.iterations);
                 if let (Some(out), Some(path)) = (&mut paths, fold.paths) {
@@ -270,8 +272,8 @@ impl LogisticRegressionCV {
                         *v += fraction * b;
                     }
                 }
-            }
-        }
+            },
+        )?;
         if self.refit {
             let sums = scores.sum_axis(Axis(0));
             let (mut a, mut r) = (0, 0);

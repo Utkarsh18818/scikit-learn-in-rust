@@ -35,6 +35,8 @@ jobs:
       - run: cargo test --locked -p sklearn-bench
       - run: cargo run --locked --example workflow --features full
       - run: cargo xtask catalog
+      - run: cargo xtask reliability
+      - run: cargo test --locked -p xtask --bin xtask reliability::tests
       - run: cargo xtask terrain
       - run: cargo run --release --locked --example stream
   python:

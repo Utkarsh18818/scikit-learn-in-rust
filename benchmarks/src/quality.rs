@@ -61,6 +61,7 @@ fn score(job: &Job, truth: &Vector, pred: &[f64]) -> Result<Vec<Metric>> {
         Case::Scale => job.features,
         Case::Logistic
         | Case::Adult
+        | Case::AdultHist
         | Case::Higgs
         | Case::Susy
         | Case::Criteo
@@ -79,6 +80,7 @@ fn score(job: &Job, truth: &Vector, pred: &[f64]) -> Result<Vec<Metric>> {
         Case::Ridge
         | Case::Forest
         | Case::Bike
+        | Case::BikeHist
         | Case::Year
         | Case::Taxi
         | Case::TaxiFeb
@@ -117,11 +119,14 @@ fn score(job: &Job, truth: &Vector, pred: &[f64]) -> Result<Vec<Metric>> {
         Case::Digits
         | Case::Mnist
         | Case::MnistKnn
+        | Case::MnistMlp
+        | Case::FashionMnistMlp
         | Case::FashionMnist
         | Case::FashionMnistKnn
         | Case::Logistic
         | Case::Covertype
         | Case::Adult
+        | Case::AdultHist
         | Case::Higgs
         | Case::Criteo
         | Case::CriteoSmall
@@ -297,6 +302,8 @@ pub fn compare(
         | Case::Covertype
         | Case::Mnist
         | Case::MnistKnn
+        | Case::MnistMlp
+        | Case::FashionMnistMlp
         | Case::FashionMnist
         | Case::FashionMnistKnn => (
             "Label agreement",

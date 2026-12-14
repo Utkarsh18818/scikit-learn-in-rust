@@ -1,0 +1,123 @@
+cargo xtask reference
+Rust 1.100.1 • scikit-learn 1.10.0 • CPython 3.12.16 • macOS arm64 • 2026-12-14
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 29 filtered out; finished in 0.00s
+
+
+running 2 tests
+test criteo_signed_buckets_match_sklearn ... ok
+test criteo_workers_agree_across_partial_csr_batches ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.39s
+
+
+running 1 test
+test digits_novelty_reference ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.05s
+
+
+running 4 tests
+test calibrated_probabilities_match_sklearn ... ok
+test fixed_positive_label_matches_sklearn ... ok
+test randomized_draws_scores_and_refit_match_sklearn ... ok
+test tuned_cutoff_and_curve_match_sklearn ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.68s
+
+
+running 2 tests
+test feature_union_matches_sklearn ... ok
+test transformed_target_regressor_matches_sklearn ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.72s
+
+
+running 5 tests
+test adaboost_classifier_multiclass_samme ... ok
+test adaboost_regressor_weighted_draws_and_medians ... ok
+test bagging_classifier_bootstraps_rows_and_features ... ok
+test bagging_regressor_without_replacement ... ok
+test voting_classifier_hard_tie_and_weighted_soft ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.91s
+
+
+running 1 test
+test missing_bin_on_both_sides_of_a_cut ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.92s
+
+
+running 2 tests
+test bayesian_gaussian_mixture ... ok
+test gaussian_mixture ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.16s
+
+
+running 5 tests
+test independent_class_spaces_and_probabilities ... ok
+test independent_regression_and_ordered_regressor_chain ... ok
+test one_vs_rest_and_pairwise_decisions ... ok
+test random_classifier_chain_with_hard_and_probability_features ... ok
+test seeded_output_code_alphabets_and_decoding ... ok
+
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.90s
+
+
+running 3 tests
+test mlp_classifier_matches_upstream ... ok
+test mlp_regressor_matches_upstream ... ok
+test rbm_fit_and_partial_fit_match_upstream ... ok
+
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.66s
+
+
+running 2 tests
+test mixed_columns_and_pipeline_match_sklearn ... ok
+test mixed_grid_search_matches_sklearn ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.74s
+
+
+running 4 tests
+test rfe_reference ... ok
+test rfecv_reference ... ok
+test select_from_model_reference ... ok
+test sequential_reference ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+
+running 7 tests
+test logistic_stationarity_and_extreme_multinomial_tails ... ok
+test lsqr_extreme_target_scales_match_svd_predictions ... ok
+test nonfinite_weights_fail_instead_of_returning_an_iterate ... ok
+test ridge_duplicate_columns_at_a_large_offset ... ok
+test sgd_binary_probabilities_and_extreme_margins ... ok
+test weighted_lsqr_residuals_before_and_at_convergence ... ok
+test weighted_sgd_epochs_and_patience ... ok
+
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s
+
+
+running 4 tests
+test binary_margins_and_predictions ... ok
+test multiclass_scores_and_predictions ... ok
+test novelty_scores_offset_and_predictions ... ok
+test regression_predictions ... ok
+
+test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s

@@ -1,0 +1,134 @@
+{
+  "unix_seconds": 1797242945,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "higgs",
+      "train": 1000000,
+      "test": 500000,
+      "features": 28,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "batch_rows": 8192,
+      "average": false,
+      "name": "UCI HIGGS",
+      "model": "SGDClassifier",
+      "parameters": "Log loss, L2 α = 1e-4, constant η = 0.01, one epoch, original order, average = false, both engines partial_fit in batches of 8192",
+      "dataset": {
+        "id": "higgs",
+        "shape": "11,000,000 rows × 28 predictors",
+        "source": "https://archive.ics.uci.edu/dataset/280/higgs",
+        "terms": "UCI · CC BY 4.0",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/00280/HIGGS.csv.gz",
+            "bytes": 2816407858,
+            "sha256": "ea302c18164d4e3d916a1e2e83a9a8d07069fa6ebc7771e4c0540d54e593b698"
+          }
+        ]
+      },
+      "prepare_ms": 73775.88425,
+      "prepare_peak_mib": 17.75,
+      "prepare_extra_mib": 10.640625,
+      "train_prefix": 1000000,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            243.533414,
+            240.96466999999998,
+            232.45575
+          ],
+          "median_ms": 240.96466999999998,
+          "rows_per_second": 4149985.9709724253,
+          "baseline_mib": 6.46875,
+          "peak_mib": 12.578125,
+          "extra_mib": 6.109375
+        },
+        "inference": {
+          "trials_ms": [
+            17.639209,
+            10.052667,
+            10.642209
+          ],
+          "median_ms": 10.642209,
+          "rows_per_second": 46982726.98835364,
+          "baseline_mib": 119.671875,
+          "peak_mib": 131.203125,
+          "extra_mib": 11.53125
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            139.602592,
+            155.59358600000002,
+            138.950212
+          ],
+          "median_ms": 139.602592,
+          "rows_per_second": 7163190.780870316,
+          "baseline_mib": 108.1875,
+          "peak_mib": 109.953125,
+          "extra_mib": 1.765625
+        },
+        "inference": {
+          "trials_ms": [
+            9.106875,
+            7.912416,
+            7.800875
+          ],
+          "median_ms": 7.912416,
+          "rows_per_second": 63191824.09013884,
+          "baseline_mib": 218.1875,
+          "peak_mib": 233.5625,
+          "extra_mib": 15.375
+        }
+      },
+      "fit_ratio": 0.5793487983113873,
+      "inference_ratio": 0.7434937614925624,
+      "scores": [
+        {
+          "name": "Log loss",
+          "higher_is_better": false,
+          "rust": 0.6551838278451398,
+          "python": 0.6551838278451398,
+          "dummy": 0.6914634816165709
+        },
+        {
+          "name": "ROC AUC",
+          "higher_is_better": true,
+          "rust": 0.6604819965758238,
+          "python": 0.6604819965758238,
+          "dummy": 0.5
+        },
+        {
+          "name": "Accuracy",
+          "higher_is_better": true,
+          "rust": 0.619836,
+          "python": 0.619836,
+          "dummy": 0.529014
+        },
+        {
+          "name": "F1",
+          "higher_is_better": true,
+          "rust": 0.689841299885454,
+          "python": 0.689841299885454,
+          "dummy": 0.6919675032406505
+        },
+        {
+          "name": "Balanced accuracy",
+          "higher_is_better": true,
+          "rust": 0.6087885587100295,
+          "python": 0.6087885587100295,
+          "dummy": 0.5
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 3.6637359812630166e-15
+      }
+    }
+  ]
+}

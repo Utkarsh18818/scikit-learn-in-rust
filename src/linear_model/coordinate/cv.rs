@@ -1,8 +1,11 @@
 //! Select L1 and L2 penalties using weighted, contiguous K-fold validation.
 use super::{CoordinateFit, ElasticNet, MultiTaskFit, Solver, solver::weights};
-use crate::{Axis, Matrix, Result, Vector, csr::Features, metrics::pairwise::Basis};
+use crate::{
+    Axis, Matrix, Result, Vector, csr::Features, metrics::pairwise::Basis,
+    parallel::try_map_bounded,
+};
 use ndarray::ArrayView2;
-use rayon::prelude::*;
+use std::num::NonZeroUsize;
 use std::ops::{Deref, Range};
 
 /// Fixed candidates are evaluated largest first. Automatic grids run
@@ -190,7 +193,7 @@ impl Validation<'_> {
         Ok(loss / mass / pred.len() as f64)
     }
 
-    fn fold(&self, f: usize, paths: &[PenaltyPath]) -> Result<Vec<f64>> {
+    fn fold(&self, f: usize, grids: &[(f64, Vector)]) -> Result<Vec<f64>> {
         let (n, k) = (self.y.nrows(), self.options.cv);
         let Range { start, end } = crate::validation_range(n, k, f);
         let mut solver = {
@@ -205,15 +208,15 @@ impl Validation<'_> {
                 self.options.fit_intercept,
             )?
         };
-        let initial = (paths.len() > 1).then(|| solver.residual.clone());
+        let initial = (grids.len() > 1).then(|| solver.residual.clone());
         let mut errors = Vec::new();
-        for (r, path) in paths.iter().enumerate() {
+        for (r, (ratio, alphas)) in grids.iter().enumerate() {
             if r > 0 {
                 solver.coef.fill(0.);
                 solver.residual.assign(initial.as_ref().unwrap());
             }
-            for &a in &path.alphas {
-                solver.solve(self.config(a, path.l1_ratio))?;
+            for &a in alphas {
+                solver.solve(self.config(a, *ratio))?;
                 errors.push(self.loss(&solver, start..end)?);
             }
         }
@@ -223,55 +226,53 @@ impl Validation<'_> {
     fn select(self, ratios: &[f64]) -> Result<CoordinateSelection<MultiTaskFit>> {
         let cfg = self.options;
         let k = cfg.cv;
+        let invalid = "require 2..=n_samples folds, positive parallel_folds and l1_ratios in [0,1]";
+        let width = NonZeroUsize::new(cfg.parallel_folds).ok_or(invalid)?;
         if !(2..=self.y.nrows()).contains(&k)
-            || cfg.parallel_folds == 0
             || ratios.is_empty()
             || ratios.iter().any(|v| !(0.0..=1.).contains(v))
         {
-            return Err(
-                "require 2..=n_samples folds, positive parallel_folds and l1_ratios in [0,1]",
-            );
+            return Err(invalid);
         }
         let full = Solver::new(self.x, self.y, Some(&self.weight), cfg.fit_intercept)?;
         let boundary = match cfg.alphas {
             AlphaGrid::Fixed(_) => 0.,
             AlphaGrid::Geometric { .. } => full.max_penalty(self.positive)?,
         };
-        let mut paths = Vec::with_capacity(ratios.len());
+        let mut grids = Vec::with_capacity(ratios.len());
+        let mut losses = Vec::with_capacity(ratios.len());
         for &l1_ratio in ratios {
             let alphas = cfg.alphas.candidates(boundary, l1_ratio)?;
-            let mse = Matrix::zeros((alphas.len(), k));
+            losses.push(Matrix::zeros((alphas.len(), k)));
+            grids.push((l1_ratio, alphas));
+        }
+        try_map_bounded(
+            k,
+            width,
+            |f| self.fold(f, &grids),
+            |f, scores| {
+                let mut scores = scores.into_iter();
+                for mse in &mut losses {
+                    for v in mse.column_mut(f) {
+                        *v = scores.next().unwrap();
+                    }
+                }
+            },
+        )?;
+        let mut paths = Vec::with_capacity(ratios.len());
+        let mut best = (f64::INFINITY, 0., 0.);
+        for ((l1_ratio, alphas), mse) in grids.into_iter().zip(losses) {
+            for (&alpha, errors) in alphas.iter().zip(mse.rows()) {
+                let mean = errors.mean().unwrap();
+                if mean < best.0 {
+                    best = (mean, alpha, l1_ratio);
+                }
+            }
             paths.push(PenaltyPath {
                 alphas,
                 l1_ratio,
                 mse,
             });
-        }
-        // Collect by fold index. Neither the reductions nor tie breaking
-        // depend on completion order.
-        let width = cfg.parallel_folds.min(k);
-        for start in (0..k).step_by(width) {
-            let results = (start..(start + width).min(k))
-                .into_par_iter()
-                .map(|f| self.fold(f, &paths))
-                .collect::<Result<Vec<_>>>()?;
-            for (offset, scores) in results.into_iter().enumerate() {
-                let mut scores = scores.into_iter();
-                for path in &mut paths {
-                    for v in path.mse.column_mut(start + offset) {
-                        *v = scores.next().unwrap();
-                    }
-                }
-            }
-        }
-        let mut best = (f64::INFINITY, 0., 0.);
-        for path in &paths {
-            for (&alpha, errors) in path.alphas.iter().zip(path.mse.rows()) {
-                let mse = errors.mean().unwrap();
-                if mse < best.0 {
-                    best = (mse, alpha, path.l1_ratio);
-                }
-            }
         }
         let (_, alpha, l1_ratio) = best;
         let fit = full.fit(self.config(alpha, l1_ratio))?;

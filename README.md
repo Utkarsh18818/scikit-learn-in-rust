@@ -11,11 +11,18 @@
 [![MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Support via Stripe](https://img.shields.io/badge/Support-Stripe-635bff?logo=stripe&logoColor=white)](https://buy.stripe.com/8x200i8bSgVe3Vl3g8bfO00)
 
-**A personal, experimental Rust project for studying how machine learning works.**
-I’m reimplementing scikit-learn algorithms in Rust to understand the math,
-try different implementations and share what I learn. You can follow along
-or use the examples for your own experiments. APIs and numerical behavior
-are still evolving.
+**An experimental, open-source Rust project for exploring the science behind machine learning.**
+
+The goal is to understand the mathematics behind scikit-learn algorithms,
+explore different implementations, and test ideas on real-world data.
+
+This project is developed collaboratively, with assistance from AI tools.
+It is intended for scientific learning, education, and experimentation.
+APIs and numerical behavior are still evolving.
+
+**Everyone is welcome to [contribute](CONTRIBUTING.md).** Whether you’re
+learning Rust, studying machine learning, improving documentation, or
+exploring new algorithms, there’s room for you here. 🦀
 
 ## 📘 [Start learning on GitHub Pages →](https://dmoliveira.github.io/scikit-learn-in-rust/)
 
@@ -33,6 +40,7 @@ Rust experience required. Pick a question and change one thing at a time:
 [All visual notebooks](https://dmoliveira.github.io/scikit-learn-in-rust/#notebooks) ·
 [3D model gallery](https://dmoliveira.github.io/scikit-learn-in-rust/#models) ·
 [Estimator finder](https://dmoliveira.github.io/scikit-learn-in-rust/#catalog) ·
+[What has been tested?](https://dmoliveira.github.io/scikit-learn-in-rust/reliability/) ·
 [Rust API](https://dmoliveira.github.io/scikit-learn-in-rust/api/sklearn_rust/)
 
 ## 📓 Three-minute Rust notebooks
@@ -199,6 +207,7 @@ library independently of the tooling and Python extension.
 
 ```sh
 cargo xtask catalog                   # Compile the core and full Rust inventory
+cargo xtask reliability               # Check the evidence behind each mapped path
 cargo xtask notebooks                 # Run Rust cells and check their saved charts
 cargo xtask site                      # Build the playbook and Rust API
 cargo xtask lessons                   # Run the displayed Rust programs
@@ -1051,16 +1060,19 @@ the same Rust summaries.
 
 ## 🧭 Algorithm coverage
 
-The MVP compiles a Rust import for **every entry** in scikit-learn 1.10.0's
-[`all_estimators()` snapshot](docs/estimators.json). This includes transformers,
-selectors and meta-estimators. It does **not** imply full Python API or numerical parity.
+The default Rust build compiles imports for **all 207 paths** in scikit-learn
+1.10.0's [`all_estimators()` snapshot](docs/estimators.json). This includes
+transformers, selectors and meta-estimators. Options and numerical results
+can differ. Python bindings cover 146 of these paths.
 
-| Implementation | Paths | Examples |
-|---|---:|---|
-| Rust core in this repository | 164 | All 35 linear model, 19 preprocessing, 14 decomposition, 14 clustering, 6 manifold and 4 cross-decomposition paths, random projections, iterative and KNN imputation, feature selection, label spreading, QDA, random forests, weighted voting, TF-IDF |
-| [FerroLearn](https://github.com/dollspace-gay/ferrolearn) Rust integrations | 43 | Histogram boosting, kernel SVMs, neural networks, pipelines, model selection |
+Start with [mixed columns and cross-validation](docs/model_selection.md),
+[saving and reloading a fitted workflow](docs/native-workflow.md), or
+[a two-coordinate SVM step](docs/svm.md). The
+[coverage guide](docs/coverage.md) separates options, input formats,
+numerical checks and persistence, including how to reach the older backends.
 
-For the FerroLearn integrations install OpenBLAS (`brew install openblas` on macOS or
+For optional [FerroLearn](https://github.com/dollspace-gay/ferrolearn)
+backends install OpenBLAS (`brew install openblas` on macOS or
 `sudo apt install libopenblas-dev` on Debian/Ubuntu) and enable `full`:
 
 ```sh
@@ -1079,9 +1091,9 @@ estimators remain available via `sklearn_rust::neighbors::backend`.
   including [sparse text and held-out handwritten digits](tests/test_text.py).
 - [Lean 4](proofs/) checks identities behind [shard merging, fourth moments and covariance shrinkage](proofs/Streaming.lean), clustering,
   [KD-tree pruning, voting and local density](proofs/Neighbors.lean),
-  [tree split gains, forest averaging and residual shrinkage](proofs/Baselines.lean),
+  [tree split gains, histogram Newton steps, shared leaves and forest averaging](proofs/Baselines.lean),
   [naive Bayes likelihoods and Gaussian discriminants](proofs/NaiveBayes.lean),
-  [kernel centering and weighted dual regression](proofs/Kernels.lean) and
+  [kernel centering, SVM updates and Gaussian process solves](proofs/Kernels.lean) and
   [coordinate minimization and block inversion](proofs/Coordinate.lean).
   The proofs cover mathematical properties, not Rust floating-point execution.
 - [Contributing](CONTRIBUTING.md) · Next: more reference datasets, sparse classifiers

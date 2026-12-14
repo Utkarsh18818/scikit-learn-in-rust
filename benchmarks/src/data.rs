@@ -18,7 +18,9 @@ pub enum Case {
     Forest,
     Covertype,
     Adult,
+    AdultHist,
     Bike,
+    BikeHist,
     Poker,
     Year,
     Higgs,
@@ -27,6 +29,8 @@ pub enum Case {
     FashionMnist,
     MnistKnn,
     FashionMnistKnn,
+    MnistMlp,
+    FashionMnistMlp,
     Rcv1,
     Taxi,
     TaxiFeb,
@@ -94,7 +98,12 @@ impl Case {
     pub fn images(self) -> bool {
         matches!(
             self,
-            Self::Mnist | Self::FashionMnist | Self::MnistKnn | Self::FashionMnistKnn
+            Self::Mnist
+                | Self::FashionMnist
+                | Self::MnistKnn
+                | Self::FashionMnistKnn
+                | Self::MnistMlp
+                | Self::FashionMnistMlp
         )
     }
 
@@ -193,6 +202,22 @@ impl Case {
                 16_281,
                 108,
             ),
+            Self::AdultHist | Self::BikeHist => {
+                let (base, model) = if self == Self::AdultHist {
+                    (Self::Adult, "HistGradientBoostingClassifier")
+                } else {
+                    (Self::Bike, "HistGradientBoostingRegressor")
+                };
+                let (name, _, _, train, test, width) = base.spec();
+                (
+                    name,
+                    model,
+                    "40 stages, η = 0.1, 64 bins, ≤15 leaves, min 20 rows, L2 = 1, no early stopping",
+                    train,
+                    test,
+                    width,
+                )
+            }
             Self::Bike => (
                 "UCI Bike Sharing",
                 "Ridge",
@@ -233,15 +258,25 @@ impl Case {
                 500_000,
                 18,
             ),
-            Self::Mnist | Self::FashionMnist | Self::MnistKnn | Self::FashionMnistKnn => {
+            Self::Mnist
+            | Self::FashionMnist
+            | Self::MnistKnn
+            | Self::FashionMnistKnn
+            | Self::MnistMlp
+            | Self::FashionMnistMlp => {
                 let name = match self {
-                    Self::Mnist | Self::MnistKnn => "MNIST",
+                    Self::Mnist | Self::MnistKnn | Self::MnistMlp => "MNIST",
                     _ => "Fashion-MNIST",
                 };
                 let (model, settings) = if self.image_knn() {
                     (
                         "KNeighborsClassifier",
                         "Exact Euclidean, k = 5, uniform vote, 256 queries per batch",
+                    )
+                } else if matches!(self, Self::MnistMlp | Self::FashionMnistMlp) {
+                    (
+                        "MLPClassifier",
+                        "32 ReLU units, L2 α = 1e-4, SGD η = 0.05, no momentum, 128-row batches, 3 ordered epochs",
                     )
                 } else {
                     (

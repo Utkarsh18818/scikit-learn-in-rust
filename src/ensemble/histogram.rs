@@ -1,0 +1,579 @@
+//! Best-first histogram boosting on numeric columns. Only training rows
+//! determine the cuts, initial prediction and Newton steps. NaNs occupy a
+//! dedicated bin; when none reached a split, new NaNs follow the larger
+//! child (right on a tie).
+mod tree;
+
+use crate::{
+    Array2, Axis, Labels, Matrix, Result, Vector, argmax,
+    logit::{likelihood, log_probabilities},
+};
+use rand::{SeedableRng, rngs::StdRng, seq::SliceRandom};
+use std::ops::Deref;
+pub use tree::{HistNode, HistTree};
+
+/// Shared settings for histogram classification and regression.
+/// Cuts use up to 200,000 positive-weight training rows. Low-cardinality
+/// columns use midpoints between distinct values; larger columns use
+/// midpoint percentiles (weighted quantiles for unequal sample weights).
+#[derive(Clone, Copy, Debug)]
+pub struct HistBoostingOptions {
+    pub max_iter: usize,
+    pub learning_rate: f64,
+    /// Maximum number of non-missing bins, from 2 to 255.
+    pub max_bins: usize,
+    pub max_leaf_nodes: Option<usize>,
+    pub max_depth: Option<usize>,
+    pub min_samples_leaf: usize,
+    /// Added to the summed Hessian in both split scores and leaf steps.
+    pub l2_regularization: f64,
+    /// Fraction of columns sampled without replacement at each split.
+    pub max_features: f64,
+    /// None enables stopping above 10,000 positive-weight samples.
+    pub early_stopping: Option<bool>,
+    /// None monitors training loss instead of holding out rows.
+    pub validation_fraction: Option<f64>,
+    /// Stop if none of these recent iterations beats the loss just before
+    /// the window by more than `tol`. Keep all fitted iterations.
+    pub n_iter_no_change: usize,
+    pub tol: f64,
+    /// Seeds the holdout, binning sample and feature draws.
+    pub random_state: u64,
+}
+
+impl Default for HistBoostingOptions {
+    fn default() -> Self {
+        Self {
+            max_iter: 100,
+            learning_rate: 0.1,
+            max_bins: 255,
+            max_leaf_nodes: Some(31),
+            max_depth: None,
+            min_samples_leaf: 20,
+            l2_regularization: 0.,
+            max_features: 1.,
+            early_stopping: None,
+            validation_fraction: Some(0.1),
+            n_iter_no_change: 10,
+            tol: 1e-7,
+            random_state: 0,
+        }
+    }
+}
+
+impl HistBoostingOptions {
+    fn validate(self) -> Result<()> {
+        if self.max_iter == 0 || self.learning_rate <= 0. || !self.learning_rate.is_finite() {
+            return Err("require positive max_iter and finite positive learning_rate");
+        }
+        if !(2..=255).contains(&self.max_bins)
+            || self.min_samples_leaf == 0
+            || self.max_depth == Some(0)
+            || self.max_leaf_nodes.is_some_and(|n| n < 2)
+            || !(self.max_features > 0. && self.max_features <= 1.)
+        {
+            return Err("invalid histogram bins, leaf, depth or feature limits");
+        }
+        if self.l2_regularization < 0. || !self.l2_regularization.is_finite() {
+            return Err("l2_regularization must be finite and nonnegative");
+        }
+        if self.n_iter_no_change == 0
+            || self.tol < 0.
+            || !self.tol.is_finite()
+            || self
+                .validation_fraction
+                .is_some_and(|f| !(f > 0. && f < 1.))
+        {
+            return Err("invalid early stopping parameters");
+        }
+        Ok(())
+    }
+}
+
+/// Histogram gradient boosting for binary and multiclass log loss.
+/// Classes are sorted by label. NaNs learn a direction at each split;
+/// without missing training values, NaNs follow the larger child.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HistGradientBoostingClassifier {
+    pub options: HistBoostingOptions,
+}
+
+/// Histogram gradient boosting for half squared error.
+/// NaNs learn a direction at each split; without missing training values,
+/// NaNs follow the larger child.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct HistGradientBoostingRegressor {
+    pub options: HistBoostingOptions,
+}
+
+#[derive(Debug)]
+pub struct FittedHistGradientBoostingClassifier {
+    model: HistBoostedTrees,
+    classes: Vec<usize>,
+}
+
+#[derive(Debug)]
+pub struct FittedHistGradientBoostingRegressor(HistBoostedTrees);
+
+impl Deref for FittedHistGradientBoostingClassifier {
+    type Target = HistBoostedTrees;
+    fn deref(&self) -> &HistBoostedTrees {
+        &self.model
+    }
+}
+
+impl Deref for FittedHistGradientBoostingRegressor {
+    type Target = HistBoostedTrees;
+    fn deref(&self) -> &HistBoostedTrees {
+        &self.0
+    }
+}
+
+#[derive(Debug)]
+pub struct HistBoostedTrees {
+    trees: Vec<HistTree>,
+    thresholds: Vec<Vec<f64>>,
+    init: Vector,
+    importance: Vector,
+    /// Weighted mean loss, starting at the baseline (iteration zero).
+    pub train_loss: Vec<f64>,
+    /// Same convention as `train_loss`, only for a validation holdout.
+    pub validation_loss: Option<Vec<f64>>,
+    pub stopped_early: bool,
+}
+
+fn check_x(x: &Matrix, width: usize) -> Result<()> {
+    if x.is_empty() || x.ncols() != width || x.iter().any(|v| v.is_infinite()) {
+        return Err("expected nonempty X of matching width with finite values or NaNs");
+    }
+    Ok(())
+}
+
+fn start(n: usize, init: &Vector) -> Matrix {
+    let mut scores = Matrix::zeros((n, init.len()));
+    scores += init;
+    scores
+}
+
+fn update(x: &Matrix, scores: &mut Matrix, trees: &[HistTree]) {
+    let width = scores.ncols();
+    for (row, values) in x.rows().into_iter().zip(scores.rows_mut()) {
+        let raw = values.into_slice().unwrap();
+        for stage in trees.chunks_exact(width) {
+            for (v, tree) in raw.iter_mut().zip(stage) {
+                *v += tree.leaf(row).1;
+            }
+        }
+    }
+}
+
+impl HistBoostedTrees {
+    pub fn n_iter(&self) -> usize {
+        self.trees.len() / self.n_trees_per_iteration()
+    }
+    pub fn n_trees_per_iteration(&self) -> usize {
+        self.init.len()
+    }
+    /// Trees are ordered by iteration, then by class.
+    pub fn trees(&self) -> &[HistTree] {
+        &self.trees
+    }
+    /// Inclusive upper bounds, excluding the final open-ended bin and NaNs.
+    pub fn bin_thresholds(&self) -> &[Vec<f64>] {
+        &self.thresholds
+    }
+    pub fn baseline(&self) -> &Vector {
+        &self.init
+    }
+    /// Normalized sum of regularized split gains for each feature.
+    pub fn feature_importances(&self) -> &Vector {
+        &self.importance
+    }
+    /// Leaf node indices, one column per tree.
+    pub fn apply(&self, x: &Matrix) -> Result<Array2<usize>> {
+        check_x(x, self.thresholds.len())?;
+        Ok(Array2::from_shape_fn(
+            (x.nrows(), self.trees.len()),
+            |(i, j)| self.trees[j].leaf(x.row(i)).0,
+        ))
+    }
+    fn scores(&self, x: &Matrix) -> Result<Matrix> {
+        check_x(x, self.thresholds.len())?;
+        let mut scores = start(x.nrows(), &self.init);
+        update(x, &mut scores, &self.trees);
+        if scores.iter().any(|v| !v.is_finite()) {
+            return Err("histogram prediction overflow");
+        }
+        Ok(scores)
+    }
+    /// Regression estimates, binary log odds or multiclass logits after each stage.
+    pub fn staged_raw_predict(&self, x: Matrix) -> Result<impl Iterator<Item = Matrix> + '_> {
+        check_x(&x, self.thresholds.len())?;
+        let mut scores = start(x.nrows(), &self.init);
+        Ok(self.trees.chunks_exact(self.init.len()).map(move |stage| {
+            update(&x, &mut scores, stage);
+            scores.clone()
+        }))
+    }
+}
+
+impl FittedHistGradientBoostingRegressor {
+    pub fn predict(&self, x: &Matrix) -> Result<Vector> {
+        Ok(self.scores(x)?.remove_axis(Axis(1)))
+    }
+    pub fn staged_predict(&self, x: Matrix) -> Result<impl Iterator<Item = Vector> + '_> {
+        Ok(self.staged_raw_predict(x)?.map(|r| r.remove_axis(Axis(1))))
+    }
+}
+
+impl FittedHistGradientBoostingClassifier {
+    pub fn classes(&self) -> &[usize] {
+        &self.classes
+    }
+    pub fn decision_function(&self, x: &Matrix) -> Result<Matrix> {
+        self.scores(x)
+    }
+    pub fn predict_log_proba(&self, x: &Matrix) -> Result<Matrix> {
+        Ok(log_probabilities(self.scores(x)?))
+    }
+    pub fn predict_proba(&self, x: &Matrix) -> Result<Matrix> {
+        Ok(self.predict_log_proba(x)?.mapv_into(f64::exp))
+    }
+    pub fn predict(&self, x: &Matrix) -> Result<Labels> {
+        Ok(self.scores(x)?.map_axis(Axis(1), |r| {
+            self.classes[if r.len() == 1 {
+                usize::from(r[0] > 0.)
+            } else {
+                argmax(r)
+            }]
+        }))
+    }
+    pub fn staged_predict_proba(&self, x: Matrix) -> Result<impl Iterator<Item = Matrix> + '_> {
+        Ok(self
+            .staged_raw_predict(x)?
+            .map(|r| log_probabilities(r).mapv_into(f64::exp)))
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Target<'a> {
+    Numbers(&'a Vector),
+    Classes(&'a Labels, usize),
+}
+
+impl Target<'_> {
+    fn initial(self, rows: &[usize], w: &Vector) -> Vector {
+        let mass: f64 = rows.iter().map(|&i| w[i]).sum();
+        match self {
+            Self::Numbers(y) => {
+                let origin = y[rows[0]];
+                let offset: f64 = rows.iter().map(|&i| (y[i] - origin) * (w[i] / mass)).sum();
+                Vector::from_vec(vec![origin + offset])
+            }
+            Self::Classes(y, k) => {
+                let mut priors = Vector::zeros(k);
+                for &i in rows {
+                    priors[y[i]] += w[i];
+                }
+                priors.mapv_inplace(|v| (v / mass).clamp(f64::EPSILON, 1. - f64::EPSILON).ln());
+                if k == 2 {
+                    return Vector::from_vec(vec![priors[1] - priors[0]]);
+                }
+                priors -= priors.sum() / k as f64;
+                priors
+            }
+        }
+    }
+
+    // Freeze every class derivative before growing any tree of this stage.
+    fn evaluate(
+        self,
+        rows: &[usize],
+        w: &Vector,
+        scores: &Matrix,
+        grad: &mut Matrix,
+    ) -> Result<f64> {
+        let mut mass = 0.;
+        let mut total = 0.;
+        for &i in rows {
+            let loss = match self {
+                Self::Numbers(y) => {
+                    let g = scores[[i, 0]] - y[i];
+                    grad[[i, 0]] = g;
+                    0.5 * g * g
+                }
+                Self::Classes(y, _) => {
+                    let mut row = grad.row_mut(i);
+                    row.assign(&scores.row(i));
+                    // A correct but infinite binary margin has zero log loss;
+                    // reject the overflow before the stable loss can mask it.
+                    if row.iter().any(|v| !v.is_finite()) {
+                        return Err("histogram logit overflow");
+                    }
+                    likelihood(row.as_slice_mut().unwrap(), y[i])
+                }
+            };
+            total += w[i] * loss;
+            mass += w[i];
+        }
+        let mean = total / mass;
+        if !mean.is_finite() {
+            return Err("histogram loss overflow");
+        }
+        Ok(mean)
+    }
+}
+
+// Stratify the classification holdout. Round the cumulative quotas so
+// class rounding errors cannot change the requested total holdout size.
+fn holdout(
+    train: &mut Vec<usize>,
+    y: Target<'_>,
+    fraction: f64,
+    rng: &mut StdRng,
+) -> Result<Vec<usize>> {
+    let n = train.len();
+    let count = (fraction * n as f64).ceil() as usize;
+    let k = match y {
+        Target::Numbers(_) => 1,
+        Target::Classes(_, k) => k,
+    };
+    if count < k || n - count < k {
+        return Err("need at least one training and validation sample per class");
+    }
+    let mut groups = vec![Vec::new(); k];
+    for i in train.drain(..) {
+        let group = match y {
+            Target::Numbers(_) => 0,
+            Target::Classes(labels, _) => labels[i],
+        };
+        groups[group].push(i);
+    }
+    if groups.iter().any(|group| group.len() < 2) {
+        return Err("stratified holdout requires two positive-weight samples per class");
+    }
+    let mut held = Vec::with_capacity(count);
+    let mut seen = 0;
+    for (j, mut group) in groups.into_iter().enumerate() {
+        group.shuffle(rng);
+        seen += group.len();
+        let quota = (seen as f64 * count as f64 / n as f64).round() as usize;
+        let remaining = k - j - 1;
+        let needed = count - held.len();
+        let lo = needed.saturating_sub(n - seen - remaining).max(1);
+        let hi = (needed - remaining).min(group.len() - 1);
+        let take = quota.saturating_sub(held.len()).clamp(lo, hi);
+        held.extend_from_slice(&group[..take]);
+        train.extend_from_slice(&group[take..]);
+    }
+    train.sort_unstable();
+    Ok(held)
+}
+
+fn train(
+    x: &Matrix,
+    y: Target<'_>,
+    w: &Vector,
+    cfg: HistBoostingOptions,
+) -> Result<HistBoostedTrees> {
+    cfg.validate()?;
+    check_x(x, x.ncols())?;
+    if x.nrows() != w.len() || w.iter().any(|v| !v.is_finite() || *v < 0.) || !w.sum().is_finite() {
+        return Err("expected one finite nonnegative weight per sample and finite total");
+    }
+    let mut rows: Vec<_> = (0..w.len()).filter(|&i| w[i] > 0.).collect();
+    if rows.is_empty() {
+        return Err("expected positive total sample weight");
+    }
+    let mut rng = StdRng::seed_from_u64(cfg.random_state);
+    let stopping = cfg.early_stopping.unwrap_or(rows.len() > 10_000);
+    let held = if stopping && let Some(fraction) = cfg.validation_fraction {
+        holdout(&mut rows, y, fraction, &mut rng)?
+    } else {
+        Vec::new()
+    };
+    let init = y.initial(&rows, w);
+    let mut scores = start(x.nrows(), &init);
+    let mut grad = Matrix::zeros(scores.dim());
+    let mut derivatives = vec![(0., 0.); x.nrows()];
+    let mut train_loss = vec![y.evaluate(&rows, w, &scores, &mut grad)?];
+    let mut validation_loss = if held.is_empty() {
+        None
+    } else {
+        Some(vec![y.evaluate(&held, w, &scores, &mut grad)?])
+    };
+    let bins = tree::Bins::fit(x, w, &rows, cfg.max_bins, &mut rng);
+    let mut trees = Vec::new();
+    let mut importance = Vector::zeros(x.ncols());
+    let mut stopped_early = false;
+    for iter in 0..cfg.max_iter {
+        let first = trees.len();
+        for col in grad.columns() {
+            for &i in &rows {
+                let g = col[i];
+                // |p - indicator| * (1 - |p - indicator|) = p*(1-p).
+                let h = match y {
+                    Target::Numbers(_) => 1.,
+                    Target::Classes(..) => g.abs() * (1. - g.abs()),
+                };
+                derivatives[i] = (w[i] * g, w[i] * h);
+            }
+            let tree = tree::grow(&bins, &rows, &derivatives, cfg, &mut rng)?;
+            for node in tree.nodes() {
+                if let HistNode::Split { feature, gain, .. } = node {
+                    importance[*feature] += *gain;
+                }
+            }
+            trees.push(tree);
+        }
+        update(x, &mut scores, &trees[first..]);
+        train_loss.push(y.evaluate(&rows, w, &scores, &mut grad)?);
+        if let Some(loss) = &mut validation_loss {
+            loss.push(y.evaluate(&held, w, &scores, &mut grad)?);
+        }
+        // Keep the last fitted stage. Compare the entire patience window
+        // to the loss immediately before it, including the initial baseline.
+        let history = validation_loss.as_ref().unwrap_or(&train_loss);
+        if stopping && history.len() > cfg.n_iter_no_change {
+            let pivot = history.len() - cfg.n_iter_no_change - 1;
+            if history[pivot + 1..]
+                .iter()
+                .all(|&v| v >= history[pivot] - cfg.tol)
+            {
+                stopped_early = iter + 1 < cfg.max_iter;
+                break;
+            }
+        }
+    }
+    let total = importance.sum();
+    if !total.is_finite() {
+        return Err("histogram gain sum overflow");
+    }
+    if total > 0. {
+        importance /= total;
+    }
+    Ok(HistBoostedTrees {
+        trees,
+        thresholds: bins.thresholds,
+        init,
+        importance,
+        train_loss,
+        validation_loss,
+        stopped_early,
+    })
+}
+
+macro_rules! builders {
+    ($name:ident, $target:ty, $fitted:ty) => {
+        impl $name {
+            pub fn new() -> Self {
+                Self::default()
+            }
+            pub fn with_max_iter(mut self, n: usize) -> Self {
+                self.options.max_iter = n;
+                self
+            }
+            pub fn with_learning_rate(mut self, v: f64) -> Self {
+                self.options.learning_rate = v;
+                self
+            }
+            pub fn with_max_bins(mut self, n: usize) -> Self {
+                self.options.max_bins = n;
+                self
+            }
+            pub fn with_max_leaf_nodes(mut self, n: Option<usize>) -> Self {
+                self.options.max_leaf_nodes = n;
+                self
+            }
+            pub fn with_max_depth(mut self, n: Option<usize>) -> Self {
+                self.options.max_depth = n;
+                self
+            }
+            pub fn with_min_samples_leaf(mut self, n: usize) -> Self {
+                self.options.min_samples_leaf = n;
+                self
+            }
+            pub fn with_l2_regularization(mut self, v: f64) -> Self {
+                self.options.l2_regularization = v;
+                self
+            }
+            pub fn with_max_features(mut self, v: f64) -> Self {
+                self.options.max_features = v;
+                self
+            }
+            pub fn with_early_stopping(mut self, enabled: bool) -> Self {
+                self.options.early_stopping = Some(enabled);
+                self
+            }
+            pub fn with_validation_fraction(mut self, v: Option<f64>) -> Self {
+                self.options.validation_fraction = v;
+                self
+            }
+            pub fn with_n_iter_no_change(mut self, n: usize) -> Self {
+                self.options.n_iter_no_change = n;
+                self
+            }
+            pub fn with_tol(mut self, v: f64) -> Self {
+                self.options.tol = v;
+                self
+            }
+            pub fn with_random_state(mut self, seed: u64) -> Self {
+                self.options.random_state = seed;
+                self
+            }
+            pub fn fit(&self, x: &Matrix, y: &$target) -> Result<$fitted> {
+                self.fit_with_sample_weight(x, y, &Vector::ones(y.len()))
+            }
+        }
+    };
+}
+builders!(
+    HistGradientBoostingClassifier,
+    Labels,
+    FittedHistGradientBoostingClassifier
+);
+builders!(
+    HistGradientBoostingRegressor,
+    Vector,
+    FittedHistGradientBoostingRegressor
+);
+
+impl HistGradientBoostingClassifier {
+    pub fn fit_with_sample_weight(
+        &self,
+        x: &Matrix,
+        y: &Labels,
+        w: &Vector,
+    ) -> Result<FittedHistGradientBoostingClassifier> {
+        if y.len() != x.nrows() || y.len() != w.len() {
+            return Err("expected one label and weight per sample");
+        }
+        let mut classes: Vec<_> = y
+            .iter()
+            .zip(w)
+            .filter_map(|(&v, &m)| (m > 0.).then_some(v))
+            .collect();
+        classes.sort_unstable();
+        classes.dedup();
+        if classes.len() < 2 {
+            return Err("expected at least two positive-weight classes");
+        }
+        let codes = y.mapv(|v| classes.binary_search(&v).unwrap_or(0));
+        let model = train(x, Target::Classes(&codes, classes.len()), w, self.options)?;
+        Ok(FittedHistGradientBoostingClassifier { model, classes })
+    }
+}
+
+impl HistGradientBoostingRegressor {
+    pub fn fit_with_sample_weight(
+        &self,
+        x: &Matrix,
+        y: &Vector,
+        w: &Vector,
+    ) -> Result<FittedHistGradientBoostingRegressor> {
+        if y.len() != x.nrows() || y.iter().any(|v| !v.is_finite()) {
+            return Err("expected one finite target per sample");
+        }
+        train(x, Target::Numbers(y), w, self.options).map(FittedHistGradientBoostingRegressor)
+    }
+}

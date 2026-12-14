@@ -1,0 +1,279 @@
+use sklearn_rust::{ensemble::*, *};
+
+fn close(actual: f64, expected: f64) {
+    assert!((actual - expected).abs() < 1e-12, "{actual} != {expected}");
+}
+
+fn regressor() -> HistGradientBoostingRegressor {
+    HistGradientBoostingRegressor::new()
+        .with_max_iter(1)
+        .with_min_samples_leaf(1)
+        .with_learning_rate(1.)
+}
+
+#[test]
+fn regularized_gain_and_leaves_use_the_missing_bin() -> Result<()> {
+    let x = array![[1.], [2.], [3.], [4.], [f64::NAN], [f64::NAN]];
+    let model = regressor()
+        .with_max_bins(2)
+        .with_min_samples_leaf(2)
+        .with_l2_regularization(2.)
+        .with_learning_rate(0.75)
+        .fit(&x, &array![2., 2., 8., 8., 2., 2.])?;
+    assert_eq!(model.bin_thresholds(), &[vec![2.5]]);
+    assert_eq!(model.baseline(), &array![4.]);
+    let HistNode::Split {
+        gain, missing_left, ..
+    } = model.trees()[0].nodes()[0]
+    else {
+        panic!("expected a split");
+    };
+    assert!(missing_left);
+    // G = +/-8, H = 4 or 2; the parent gradient vanishes.
+    close(gain, 64. / 6. + 64. / 4.);
+    let query = array![[2.5], [2.51], [f64::NAN]];
+    assert_eq!(model.predict(&query)?, array![3., 5.5, 3.]);
+    assert_eq!(model.apply(&query)?.column(0), array![1, 2, 1]);
+    close(model.train_loss[0], 4.);
+    close(model.train_loss[1], (4. + 2. * 2.5_f64.powi(2)) / 12.);
+    Ok(())
+}
+
+#[test]
+fn penalty_changes_split_selection_before_shrinking_leaves() -> Result<()> {
+    let x = array![[0.], [1.], [2.], [3.]];
+    let y = array![-8., -1., 4., 5.];
+    let cfg = regressor().with_max_leaf_nodes(Some(2));
+    // At lambda=0, 64*(1+1/3) > 81*(1/2+1/2). At lambda=2,
+    // 64*(1/3+1/5) < 81*(1/4+1/4), so the middle cut wins.
+    let plain = cfg.fit(&x, &y)?;
+    let penalized = cfg.with_l2_regularization(2.).fit(&x, &y)?;
+    assert_eq!(plain.apply(&x)?.column(0), array![1, 2, 2, 2]);
+    assert_eq!(penalized.predict(&x)?, array![-2.25, -2.25, 2.25, 2.25]);
+    Ok(())
+}
+
+#[test]
+fn missing_only_splits_learned_right_and_unseen_nan_fallback() -> Result<()> {
+    let nan = f64::NAN;
+    let x = array![[nan, 7.], [nan, 7.], [nan, nan], [nan, nan]];
+    let fit = regressor().fit(&x, &array![1., 1., 9., 9.])?;
+    assert_eq!(fit.feature_importances(), &array![0., 1.]);
+    assert_eq!(
+        fit.predict(&array![[0., f64::MAX], [0., nan]])?,
+        array![1., 9.]
+    );
+
+    let y = array![0., 0., 0., 4., 4.];
+    let seen = regressor().fit(&array![[0.], [0.], [0.], [1.], [nan]], &y)?;
+    let unseen = regressor().fit(&array![[0.], [0.], [0.], [1.], [1.]], &y)?;
+    close(seen.predict(&array![[nan]])?[0], 4.);
+    close(unseen.predict(&array![[nan]])?[0], 0.);
+    Ok(())
+}
+
+#[test]
+fn weights_change_the_cut_and_newton_step_but_zero_rows_do_not_count() -> Result<()> {
+    let x = array![[0.], [1.], [2.], [3.], [1e9]];
+    let y = array![0., 0., 0., 8., -1e9];
+    let w = array![1., 1., 1., 3., 0.];
+    let cfg = regressor().with_max_bins(2).with_l2_regularization(1.);
+    let fit = cfg.fit_with_sample_weight(&x, &y, &w)?;
+    assert_eq!(fit.bin_thresholds(), &[vec![2.5]]);
+    assert_eq!(fit.predict(&x)?, array![1., 1., 1., 7., 7.]);
+    let blocked = cfg
+        .with_min_samples_leaf(2)
+        .fit_with_sample_weight(&x, &y, &w)?;
+    assert_eq!(blocked.trees()[0].n_leaves(), 1);
+    assert_eq!(blocked.predict(&x)?, Vector::from_elem(5, 4.));
+    Ok(())
+}
+
+#[test]
+fn best_first_growth_spends_the_last_leaf_on_the_larger_gain() -> Result<()> {
+    let x = array![[0.], [1.], [2.], [3.]];
+    let y = array![0., 2., 10., 16.];
+    let cfg = regressor().with_max_leaf_nodes(Some(3));
+    let fit = cfg.fit(&x, &y)?;
+    // After splitting at 1.5, splitting the right pair gains 18 versus 2.
+    assert_eq!(fit.trees()[0].depth(), 2);
+    assert_eq!(fit.predict(&x)?, array![1., 1., 10., 16.]);
+    let stump = cfg.with_max_depth(Some(1)).fit(&x, &y)?;
+    assert_eq!(stump.predict(&x)?, array![1., 1., 13., 13.]);
+    Ok(())
+}
+
+#[test]
+fn binary_and_multiclass_use_pre_stage_diagonal_curvature() -> Result<()> {
+    let x = array![[0.], [0.], [1.], [1.], [2.], [2.]];
+    let cfg = HistGradientBoostingClassifier::new()
+        .with_max_iter(1)
+        .with_min_samples_leaf(2)
+        .with_learning_rate(0.5);
+    let binary = cfg
+        .with_l2_regularization(2. / 3.)
+        .fit(&x, &array![9, 9, 2, 2, 2, 2])?;
+    assert_eq!(binary.classes(), &[2, 9]);
+    assert_eq!(binary.n_trees_per_iteration(), 1);
+    let logits = binary.decision_function(&x)?;
+    // p = 1/3. On the positive side G = -4/3 and H = 4/9.
+    close(logits[[0, 0]], 0.5_f64.ln() + 0.6);
+    close(logits[[2, 0]], 0.5_f64.ln() - 3. / 7.);
+    close(
+        binary.predict_proba(&x)?[[0, 1]],
+        1. / (1. + (-logits[[0, 0]]).exp()),
+    );
+
+    let y = array![11, 11, 22, 22, 33, 33];
+    let multi = cfg.fit(&x, &y)?;
+    assert_eq!(multi.n_trees_per_iteration(), 3);
+    for ((i, j), &v) in multi.decision_function(&x)?.indexed_iter() {
+        close(v, if i / 2 == j { 1.5 } else { -0.75 });
+    }
+    let prob = multi.predict_proba(&x)?;
+    for row in prob.rows() {
+        close(row.sum(), 1.);
+    }
+    assert_eq!(multi.predict(&x)?, y);
+    assert_eq!(multi.staged_predict_proba(x)?.last().unwrap(), prob);
+    close(multi.train_loss[1], -prob[[0, 0]].ln());
+    Ok(())
+}
+
+#[test]
+fn stopping_counts_from_baseline_and_keeps_the_last_stage() -> Result<()> {
+    let x = array![[0.], [1.], [2.], [3.]];
+    let y = array![0., 0., 2., 2.];
+    let fit = regressor()
+        .with_max_iter(10)
+        .with_early_stopping(true)
+        .with_validation_fraction(None)
+        .with_n_iter_no_change(2)
+        .with_tol(0.)
+        .fit(&x, &y)?;
+    assert!(fit.stopped_early);
+    assert_eq!(fit.n_iter(), 3);
+    assert_eq!(fit.train_loss, [0.5, 0., 0., 0.]);
+    assert!(fit.validation_loss.is_none());
+    assert_eq!(
+        fit.staged_predict(x.clone())?.last().unwrap(),
+        fit.predict(&x)?
+    );
+    Ok(())
+}
+
+#[test]
+fn validation_can_stop_while_training_loss_is_falling() -> Result<()> {
+    // Whichever row is held out, both nearest neighbors (or the only
+    // neighbor at an endpoint) have the opposite sign.
+    let x = array![[0.], [1.], [2.], [3.]];
+    let fit = regressor()
+        .with_max_iter(8)
+        .with_learning_rate(0.5)
+        .with_early_stopping(true)
+        .with_validation_fraction(Some(0.25))
+        .with_n_iter_no_change(1)
+        .fit(&x, &array![-1., 1., -1., 1.])?;
+    assert_eq!(fit.n_iter(), 1);
+    close(fit.train_loss[0], 4. / 9.);
+    close(fit.train_loss[1], 1. / 9.);
+    let held = fit.validation_loss.as_ref().unwrap();
+    close(held[0], 8. / 9.);
+    close(held[1], 25. / 18.);
+    Ok(())
+}
+
+#[test]
+fn seeded_stratified_holdout_is_excluded_from_binning_and_fitting() -> Result<()> {
+    let x = Matrix::from_shape_fn(
+        (40, 2),
+        |(i, j)| if j == 0 { i as f64 } else { (i % 2) as f64 },
+    );
+    let y = Labels::from_shape_fn(40, |i| i % 2);
+    let cfg = HistGradientBoostingClassifier::new()
+        .with_max_iter(8)
+        .with_min_samples_leaf(2)
+        .with_max_features(0.5)
+        .with_random_state(77)
+        .with_early_stopping(true)
+        .with_validation_fraction(Some(0.25))
+        .with_tol(10.)
+        .with_n_iter_no_change(3);
+    let a = cfg.fit(&x, &y)?;
+    let b = cfg.fit(&x, &y)?;
+    assert_eq!(a.bin_thresholds()[0].len(), 29);
+    assert_eq!(a.bin_thresholds(), b.bin_thresholds());
+    assert_ne!(
+        a.bin_thresholds(),
+        cfg.with_random_state(78).fit(&x, &y)?.bin_thresholds()
+    );
+    assert_eq!(a.validation_loss, b.validation_loss);
+    assert_eq!(a.predict_proba(&x)?, b.predict_proba(&x)?);
+    assert_eq!(a.n_iter(), 3);
+    assert_eq!(a.validation_loss.as_ref().unwrap().len(), 4);
+    close(a.baseline()[0], 0.);
+    close(a.validation_loss.as_ref().unwrap()[0], 2_f64.ln());
+    Ok(())
+}
+
+#[test]
+fn adjacent_floats_and_the_last_byte_bin_stay_distinct_from_nan() -> Result<()> {
+    let lo = 1_f64.next_up();
+    let x = array![[lo], [lo.next_up()]];
+    let y = array![0., 2.];
+    assert_eq!(regressor().fit(&x, &y)?.predict(&x)?, y);
+    let x = Matrix::from_shape_fn(
+        (256, 1),
+        |(i, _)| if i == 255 { f64::NAN } else { i as f64 },
+    );
+    let y = Vector::from_shape_fn(256, |i| if i == 254 { 256. } else { 0. });
+    let fit = regressor().fit(&x, &y)?;
+    assert_eq!(fit.bin_thresholds()[0].len(), 254);
+    assert_eq!(fit.predict(&x)?, y);
+    Ok(())
+}
+
+#[test]
+fn reject_invalid_shapes_nonfinite_data_overflow_and_invalid_limits() -> Result<()> {
+    let x = array![[0.], [1.]];
+    let y = array![0., 4.];
+    let cfg = regressor();
+    for invalid in [
+        cfg.with_max_bins(1),
+        cfg.with_max_bins(256),
+        cfg.with_max_iter(0),
+        cfg.with_learning_rate(f64::NAN),
+        cfg.with_learning_rate(f64::MAX),
+        cfg.with_l2_regularization(-1.),
+        cfg.with_max_depth(Some(0)),
+        cfg.with_max_leaf_nodes(Some(1)),
+        cfg.with_min_samples_leaf(0),
+        cfg.with_max_features(f64::NAN),
+        cfg.with_tol(f64::INFINITY),
+        cfg.with_validation_fraction(Some(1.)),
+        cfg.with_n_iter_no_change(0),
+    ] {
+        assert!(invalid.fit(&x, &y).is_err(), "{invalid:?}");
+    }
+    assert!(cfg.fit(&Matrix::zeros((2, 0)), &y).is_err());
+    assert!(cfg.fit(&x, &array![1.]).is_err());
+    assert!(cfg.fit(&x, &array![1., f64::NAN]).is_err());
+    assert!(cfg.fit(&x, &array![f64::MAX, -f64::MAX]).is_err());
+    for w in [array![0., 0.], array![1., -1.], array![1., f64::INFINITY]] {
+        assert!(cfg.fit_with_sample_weight(&x, &y, &w).is_err());
+    }
+    let fit = cfg.fit(&x, &y)?;
+    assert!(fit.predict(&array![[1., 2.]]).is_err());
+    for v in [f64::INFINITY, f64::NEG_INFINITY] {
+        assert!(cfg.fit(&array![[0.], [v]], &y).is_err());
+        assert!(fit.predict(&array![[v]]).is_err());
+    }
+    let cls = HistGradientBoostingClassifier::new();
+    assert!(cls.fit(&x, &array![1, 1]).is_err());
+    assert!(
+        cls.with_early_stopping(true)
+            .fit(&x, &array![1, 2])
+            .is_err()
+    );
+    Ok(())
+}

@@ -1,0 +1,136 @@
+{
+  "unix_seconds": 1797239242,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "criteo",
+      "train": 45340617,
+      "test": 500000,
+      "features": 1048589,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "batch_rows": 8192,
+      "average": false,
+      "name": "Criteo Display Advertising Challenge",
+      "model": "SGDClassifier",
+      "parameters": "CSR log loss, L2 α = 1e-4, constant η = 0.01, one chronological pass, average = false, both engines partial_fit in batches of 8192",
+      "dataset": {
+        "id": "criteo",
+        "shape": "45,840,617 labeled displays × 13 numeric and 26 categorical predictors",
+        "source": "https://ailab.criteo.com/kaggle-contest-dataset-now-available-academic-use/",
+        "terms": "Criteo Display Advertising Challenge (Olivier Chapelle) · CC BY-NC-SA 4.0",
+        "files": [
+          {
+            "url": "https://ndownloader.figshare.com/files/10082655",
+            "bytes": 4576820670,
+            "sha256": "ffb2ecbbc4ca478d2e87cc5168cca29f35a51ac5132c3a8fdea78c378c4e4c33"
+          }
+        ]
+      },
+      "prepare_ms": 79546.336375,
+      "prepare_peak_mib": 18.96875,
+      "prepare_extra_mib": 11.921875,
+      "hash_width": 1048576,
+      "train_prevalence": 0.2562346471817973,
+      "test_prevalence": 0.255202,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            16501.078022,
+            13645.787258,
+            13223.388583
+          ],
+          "median_ms": 13645.787258,
+          "rows_per_second": 3322682.3885458526,
+          "baseline_mib": 6.390625,
+          "peak_mib": 29.4375,
+          "extra_mib": 23.046875
+        },
+        "inference": {
+          "trials_ms": [
+            26.018505,
+            19.898003,
+            23.14463
+          ],
+          "median_ms": 23.14463,
+          "rows_per_second": 21603283.353417188,
+          "baseline_mib": 29.859375,
+          "peak_mib": 29.953125,
+          "extra_mib": 0.09375
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            7722.31516,
+            7047.178597,
+            6613.283596
+          ],
+          "median_ms": 7047.178597,
+          "rows_per_second": 6433868.019082361,
+          "baseline_mib": 115.921875,
+          "peak_mib": 134.84375,
+          "extra_mib": 18.921875
+        },
+        "inference": {
+          "trials_ms": [
+            25.530957,
+            24.046122999999998,
+            31.140748
+          ],
+          "median_ms": 25.530957,
+          "rows_per_second": 19584068.078607474,
+          "baseline_mib": 103.5,
+          "peak_mib": 103.953125,
+          "extra_mib": 0.453125
+        }
+      },
+      "fit_ratio": 0.5164362058237798,
+      "inference_ratio": 1.10310499670982,
+      "scores": [
+        {
+          "name": "Log loss",
+          "higher_is_better": false,
+          "rust": 0.47657384070515696,
+          "python": 0.47657384070515696,
+          "dummy": 0.5679810934361025
+        },
+        {
+          "name": "ROC AUC",
+          "higher_is_better": true,
+          "rust": 0.767839688814485,
+          "python": 0.767839688814485,
+          "dummy": 0.5
+        },
+        {
+          "name": "Accuracy",
+          "higher_is_better": true,
+          "rust": 0.777456,
+          "python": 0.777456,
+          "dummy": 0.744798
+        },
+        {
+          "name": "F1",
+          "higher_is_better": true,
+          "rust": 0.41255226591206656,
+          "python": 0.41255226591206656,
+          "dummy": 0.0
+        },
+        {
+          "name": "Balanced accuracy",
+          "higher_is_better": true,
+          "rust": 0.622566452131962,
+          "python": 0.622566452131962,
+          "dummy": 0.5
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 5.551115123125783e-16
+      }
+    }
+  ]
+}

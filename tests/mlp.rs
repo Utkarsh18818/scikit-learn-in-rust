@@ -1,0 +1,122 @@
+use sklearn_rust::{
+    array,
+    neural_network::{Activation, MLPClassifier, MLPRegressor, MlpOptions},
+};
+
+#[test]
+fn classification_minibatches_and_continuation() {
+    let x = array![
+        [-2., -1.],
+        [-1., -2.],
+        [-1., -1.],
+        [1., 1.],
+        [2., 1.],
+        [1., 2.]
+    ];
+    let y = array![3, 3, 3, 7, 7, 7];
+    let options = MlpOptions {
+        hidden_layer_sizes: vec![4],
+        activation: Activation::Tanh,
+        batch_size: 2,
+        learning_rate: 0.1,
+        max_iter: 40,
+        tol: None,
+        ..Default::default()
+    };
+    let estimator = MLPClassifier {
+        options: options.clone(),
+    };
+    let mut split = estimator.fit(&x, &y).unwrap();
+    let repeat = estimator.fit(&x, &y).unwrap();
+    assert_eq!(split.loss_curve(), repeat.loss_curve());
+    let ordered = MLPClassifier {
+        options: MlpOptions {
+            shuffle: false,
+            ..options.clone()
+        },
+    }
+    .fit(&x, &y)
+    .unwrap();
+    assert_ne!(split.loss_curve(), ordered.loss_curve());
+    split.warm_start(&x, &y).unwrap();
+    let whole = MLPClassifier {
+        options: MlpOptions {
+            max_iter: 80,
+            ..options
+        },
+    }
+    .fit(&x, &y)
+    .unwrap();
+    assert_eq!(split.loss_curve(), whole.loss_curve());
+    assert_eq!(split.predict(&x).unwrap(), y);
+    assert_eq!(split.classes(), &[3, 7]);
+    for row in split.predict_proba(&x).unwrap().rows() {
+        assert!((row.sum() - 1.).abs() < 1e-12);
+    }
+    let before = split.loss_curve().to_vec();
+    assert!(split.warm_start(&x, &array![3, 3, 3, 7, 7, 8]).is_err());
+    assert_eq!(split.loss_curve(), before);
+}
+
+#[test]
+fn regression_warm_start_and_validation() {
+    let x = array![[-2.], [-1.], [0.], [1.], [2.]];
+    let y = array![-3., -1., 1., 3., 5.];
+    let options = MlpOptions {
+        hidden_layer_sizes: vec![],
+        batch_size: 2,
+        learning_rate: 0.05,
+        max_iter: 100,
+        tol: None,
+        ..Default::default()
+    };
+    let mut fit = MLPRegressor {
+        options: options.clone(),
+    }
+    .fit(&x, &y)
+    .unwrap();
+    fit.warm_start(&x, &y).unwrap();
+    let whole = MLPRegressor {
+        options: MlpOptions {
+            max_iter: 200,
+            ..options
+        },
+    }
+    .fit(&x, &y)
+    .unwrap();
+    assert_eq!(fit.loss_curve(), whole.loss_curve());
+    for (p, target) in fit.predict(&x).unwrap().iter().zip(y.iter()) {
+        assert!((p - target).abs() < 0.01);
+    }
+    assert!(fit.predict(&array![[1., 2.]]).is_err());
+    assert!(fit.warm_start(&x, &array![1.]).is_err());
+    assert!(
+        MLPRegressor {
+            options: MlpOptions {
+                batch_size: 0,
+                ..Default::default()
+            }
+        }
+        .fit(&x, &y)
+        .is_err()
+    );
+}
+
+#[test]
+fn stopping_and_multiclass() {
+    let x = array![[-1.], [0.], [1.]];
+    let y = array![8, 2, 4];
+    let fit = MLPClassifier {
+        options: MlpOptions {
+            max_iter: 100,
+            tol: Some(1e9),
+            n_iter_no_change: 2,
+            ..Default::default()
+        },
+    }
+    .fit(&x, &y)
+    .unwrap();
+    assert_eq!(fit.loss_curve().len(), 3);
+    assert_eq!(fit.classes(), &[2, 4, 8]);
+    assert_eq!(fit.predict_proba(&x).unwrap().dim(), (3, 3));
+}

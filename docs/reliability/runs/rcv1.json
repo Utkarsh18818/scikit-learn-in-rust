@@ -1,0 +1,183 @@
+{
+  "unix_seconds": 1797235165,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "rcv1",
+      "train": 23149,
+      "test": 781265,
+      "features": 47236,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "name": "Reuters RCV1-v2",
+      "model": "SGDClassifier",
+      "parameters": "Four binary logistic models, L2 α = 1e-4, constant η = 0.1, five averaged epochs, file order",
+      "dataset": {
+        "id": "rcv1",
+        "shape": "804,414 documents × 47,236 sparse terms",
+        "source": "https://jmlr.org/papers/v5/lewis04a.html",
+        "terms": "Reuters Corpus Volume 1 (Reuters Ltd.), LYRL2004 derived vectors and judgments · research attribution required",
+        "files": [
+          {
+            "url": "https://ndownloader.figshare.com/files/5976048",
+            "bytes": 7272130,
+            "sha256": "2a98e5e5d8b770bded93afc8930d88299474317fe14181aee1466cc754d0d1c1"
+          },
+          {
+            "url": "https://ndownloader.figshare.com/files/5976057",
+            "bytes": 18594396,
+            "sha256": "5468f656d0ba7a83afc7ad44841cf9a53048a5c083eedc005dcdb5cc768924ae"
+          },
+          {
+            "url": "https://ndownloader.figshare.com/files/5976069",
+            "bytes": 159714548,
+            "sha256": "ed40f7e418d10484091b059703eeb95ae3199fe042891dcec4be6696b9968374"
+          },
+          {
+            "url": "https://ndownloader.figshare.com/files/5976066",
+            "bytes": 161711007,
+            "sha256": "87700668ae45d45d5ca1ef6ae9bd81ab0f5ec88cc95dcef9ae7838f727a13aa6"
+          },
+          {
+            "url": "https://ndownloader.figshare.com/files/5976063",
+            "bytes": 158418861,
+            "sha256": "48143ac703cbe33299f7ae9f4995db49a258690f60e5debbff8995c34841c7f5"
+          },
+          {
+            "url": "https://ndownloader.figshare.com/files/5976060",
+            "bytes": 149356640,
+            "sha256": "dfcb0d658311481523c6e6ca0c3f5a3e1d3d12cde5d7a8ce629a9006ec7dbb39"
+          }
+        ]
+      },
+      "prepare_ms": 6590.525834,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            185.16762500000002,
+            155.741875,
+            150.105625
+          ],
+          "median_ms": 155.741875,
+          "rows_per_second": 148636.9674180435,
+          "baseline_mib": 34.40625,
+          "peak_mib": 38.578125,
+          "extra_mib": 4.171875
+        },
+        "inference": {
+          "trials_ms": [
+            132.621917,
+            121.628166,
+            122.412125
+          ],
+          "median_ms": 122.412125,
+          "rows_per_second": 6382251.758148958,
+          "baseline_mib": 948.75,
+          "peak_mib": 978.734375,
+          "extra_mib": 29.984375
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            80.806166,
+            80.312166,
+            80.419833
+          ],
+          "median_ms": 80.419833,
+          "rows_per_second": 287851.8785285217,
+          "baseline_mib": 149.203125,
+          "peak_mib": 152.375,
+          "extra_mib": 3.171875
+        },
+        "inference": {
+          "trials_ms": [
+            155.997208,
+            157.200375,
+            155.381833
+          ],
+          "median_ms": 155.997208,
+          "rows_per_second": 5008198.608272527,
+          "baseline_mib": 1283.796875,
+          "peak_mib": 1313.796875,
+          "extra_mib": 30.0
+        }
+      },
+      "fit_ratio": 0.5163661539325888,
+      "inference_ratio": 1.2743607547046503,
+      "scores": [
+        {
+          "name": "Micro F1",
+          "higher_is_better": true,
+          "rust": 0.8705652641979679,
+          "python": 0.8705652641979679,
+          "dummy": 0.0
+        },
+        {
+          "name": "Macro F1",
+          "higher_is_better": true,
+          "rust": 0.8209556726077566,
+          "python": 0.8209556726077566,
+          "dummy": 0.0
+        },
+        {
+          "name": "CCAT F1",
+          "higher_is_better": true,
+          "rust": 0.9124294572175086,
+          "python": 0.9124294572175086,
+          "dummy": 0.0
+        },
+        {
+          "name": "ECAT F1",
+          "higher_is_better": true,
+          "rust": 0.5901291118811411,
+          "python": 0.5901291118811411,
+          "dummy": 0.0
+        },
+        {
+          "name": "GCAT F1",
+          "higher_is_better": true,
+          "rust": 0.9035361267460714,
+          "python": 0.9035361267460714,
+          "dummy": 0.0
+        },
+        {
+          "name": "MCAT F1",
+          "higher_is_better": true,
+          "rust": 0.8777279945863053,
+          "python": 0.8777279945863053,
+          "dummy": 0.0
+        }
+      ],
+      "comparison": {
+        "name": "Exact topic-set agreement",
+        "value": 1.0,
+        "sparse": {
+          "train_nnz": 1757801,
+          "test_nnz": 59157312,
+          "topics": [
+            "CCAT",
+            "ECAT",
+            "GCAT",
+            "MCAT"
+          ],
+          "train_positive": [
+            10786,
+            3449,
+            6970,
+            5882
+          ],
+          "test_positive": [
+            370541,
+            116471,
+            232297,
+            198938
+          ]
+        }
+      }
+    }
+  ]
+}

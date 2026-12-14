@@ -152,6 +152,17 @@ fn late_classes_and_independent_one_vs_rest_probabilities() -> Result<()> {
     assert_eq!(fit.classes(), &[7, 26, 400]);
     assert_eq!(fit.predict(&x)?, y);
     let margins = fit.decision_function(&x)?;
+    let mut strided = x.t().as_standard_layout().into_owned().reversed_axes();
+    let csr = Features::from(&x).to_csr()?;
+    assert_eq!(fit.decision_function(&strided)?, margins);
+    assert_eq!(fit.decision_function(&csr)?, margins);
+    strided[[5, 1]] = f64::NAN;
+    assert_eq!(fit.decision_function(&strided), Err("X must be finite"));
+    assert_eq!(
+        fit.decision_function(&Matrix::zeros((1, 3))),
+        Err("feature count mismatch")
+    );
+    assert!(fit.decision_function(&Matrix::zeros((0, 2))).is_err());
     for (j, &label) in fit.classes().iter().enumerate() {
         let binary = cfg.fit(&x, &y.mapv(|v| usize::from(v == label)))?;
         let pred = binary.decision_function(&x)?;

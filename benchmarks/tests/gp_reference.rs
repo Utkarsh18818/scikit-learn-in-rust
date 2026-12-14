@@ -1,0 +1,195 @@
+#![cfg(feature = "reference")]
+//! Held-out checks against scikit-learn via the benchmark interpreter.
+
+use numpy::{
+    IntoPyArray, PyReadonlyArray1, PyReadonlyArray2,
+    ndarray::{ArrayView, Dimension},
+};
+use pyo3::{prelude::*, types::PyDict};
+use sklearn_rust::{
+    Labels, Matrix, array,
+    gaussian_process::{GaussianProcessClassifier, GaussianProcessRegressor, Kernel},
+};
+
+fn close<D: Dimension>(actual: ArrayView<'_, f64, D>, expected: ArrayView<'_, f64, D>, tol: f64) {
+    assert_eq!(actual.shape(), expected.shape());
+    for (i, (a, b)) in actual.iter().zip(expected).enumerate() {
+        assert!((a - b).abs() < tol, "entry {i}: {a} vs {b} (tol {tol})");
+    }
+}
+
+fn features() -> (Matrix, Matrix) {
+    let train = array![
+        [-1.9, 0.3],
+        [-1.2, -0.4],
+        [-0.9, 0.2],
+        [0.1, 1.3],
+        [0.3, 1.7],
+        [0.7, 1.0],
+        [1.4, -0.6],
+        [1.8, -0.2],
+        [2.2, -0.7],
+    ];
+    let query = array![
+        [-1.6, -0.1],
+        [-0.4, 0.6],
+        [0.4, 1.2],
+        [1.7, -0.5],
+        [3.4, 0.8]
+    ];
+    (train, query)
+}
+
+fn kernel() -> Kernel {
+    Kernel::constant(2.3) * Kernel::rbf_ard(&[0.85, 1.4]) + Kernel::white(0.07)
+}
+
+fn fixed_options(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+    let kernels = py.import("sklearn.gaussian_process.kernels")?;
+    let amplitude = kernels.getattr("ConstantKernel")?.call1((2.3,))?;
+    let rbf = kernels.getattr("RBF")?.call1((vec![0.85, 1.4],))?;
+    let white = kernels.getattr("WhiteKernel")?.call1((0.07,))?;
+    let signal = kernels.getattr("Product")?.call1((amplitude, rbf))?;
+    let options = PyDict::new(py);
+    options.set_item("kernel", kernels.getattr("Sum")?.call1((signal, white))?)?;
+    options.set_item("optimizer", py.None())?;
+    Ok(options)
+}
+
+fn check_classifier(y: Labels) -> PyResult<()> {
+    let (x, query) = features();
+    let fit = GaussianProcessClassifier::new(kernel())
+        .fit(&x, &y)
+        .unwrap();
+    assert!(fit.diagnostics.iter().all(|d| d.converged));
+    let decisions = fit.decision_function(&query).unwrap();
+    let (_, variances) = fit.latent_mean_and_variance(&query).unwrap();
+    let probabilities = fit.predict_proba(&query).unwrap();
+    let predictions = fit.predict(&query).unwrap();
+
+    Python::initialize();
+    Python::attach(|py| {
+        let model = py
+            .import("sklearn.gaussian_process")?
+            .getattr("GaussianProcessClassifier")?
+            .call((), Some(&fixed_options(py)?))?;
+        model.call_method1("fit", (x.into_pyarray(py), y.into_pyarray(py)))?;
+        let q = query.into_pyarray(py);
+        let labels: Vec<usize> = model
+            .getattr("classes_")?
+            .call_method0("tolist")?
+            .extract()?;
+        assert_eq!(fit.classes(), labels);
+        let expected: Vec<usize> = model
+            .call_method1("predict", (&q,))?
+            .call_method0("tolist")?
+            .extract()?;
+        assert_eq!(predictions.to_vec(), expected);
+        let p: PyReadonlyArray2<'_, f64> = model.call_method1("predict_proba", (&q,))?.extract()?;
+        // Allow for rounding of the five logistic approximation coefficients.
+        close(probabilities.view(), p.as_array(), 1e-8);
+        let evidence: f64 = model.getattr("log_marginal_likelihood_value_")?.extract()?;
+        assert!((fit.log_marginal_likelihood - evidence).abs() < 1e-10);
+
+        // scikit-learn exposes latent decisions on binary estimators only.
+        let tasks = if labels.len() == 2 {
+            vec![model]
+        } else {
+            model
+                .getattr("base_estimator_")?
+                .getattr("estimators_")?
+                .extract()?
+        };
+        assert_eq!(decisions.ncols(), tasks.len());
+        for (j, task) in tasks.iter().enumerate() {
+            let (mean, var): (PyReadonlyArray1<'_, f64>, PyReadonlyArray1<'_, f64>) = task
+                .call_method1("latent_mean_and_variance", (&q,))?
+                .extract()?;
+            close(decisions.column(j), mean.as_array(), 1e-10);
+            close(variances.column(j), var.as_array(), 1e-10);
+        }
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore]
+fn binary_laplace() -> PyResult<()> {
+    check_classifier(array![12, 12, 12, 3, 3, 3, 12, 12, 3])
+}
+
+#[test]
+#[ignore]
+fn multiclass_one_vs_rest() -> PyResult<()> {
+    check_classifier(array![12, 12, 12, 3, 3, 3, 7, 7, 7])
+}
+
+#[test]
+#[ignore]
+fn normalized_regression_with_ard_and_white_noise() -> PyResult<()> {
+    let (x, query) = features();
+    let y = array![4.1, 4.7, 4.3, 5.8, 6.2, 5.1, 3.8, 3.4, 4.2];
+    let mut model = GaussianProcessRegressor::new(kernel());
+    model.normalize_y = true;
+    model.optimize = false;
+    model.alpha = 0.025;
+    let fit = model.fit(&x, &y).unwrap();
+    let mean = fit.predict(&query).unwrap();
+    let (_, covariance) = fit.predict_cov(&query).unwrap();
+
+    Python::initialize();
+    Python::attach(|py| {
+        let options = fixed_options(py)?;
+        options.set_item("alpha", 0.025)?;
+        options.set_item("normalize_y", true)?;
+        let reference = py
+            .import("sklearn.gaussian_process")?
+            .getattr("GaussianProcessRegressor")?
+            .call((), Some(&options))?;
+        reference.call_method1("fit", (x.into_pyarray(py), y.into_pyarray(py)))?;
+        let kwargs = PyDict::new(py);
+        kwargs.set_item("return_cov", true)?;
+        let (m, cov): (PyReadonlyArray1<'_, f64>, PyReadonlyArray2<'_, f64>) = reference
+            .call_method("predict", (query.into_pyarray(py),), Some(&kwargs))?
+            .extract()?;
+        close(mean.view(), m.as_array(), 1e-12);
+        close(covariance.view(), cov.as_array(), 1e-12);
+        Ok(())
+    })
+}
+
+#[test]
+#[ignore]
+fn optimized_rbf_regression() -> PyResult<()> {
+    let x = array![[-2.], [-1.4], [-0.6], [0.], [0.5], [1.1], [1.7], [2.3]];
+    let y = array![-0.3, -0.95, -0.72, 0.09, 0.8, 0.94, 0.46, -0.28];
+    let query = array![[-1.7], [-0.2], [0.7], [1.95], [2.8]];
+    let mut model = GaussianProcessRegressor::new(Kernel::rbf(1.).with_bounds(0.2, 3.));
+    model.alpha = 0.03;
+    let fit = model.fit(&x, &y).unwrap();
+    let (mean, std) = fit.predict_std(&query).unwrap();
+    Python::initialize();
+    Python::attach(|py| {
+        let gp = py.import("sklearn.gaussian_process")?;
+        let rbf = gp
+            .getattr("kernels")?
+            .getattr("RBF")?
+            .call1((1., (0.2, 3.)))?;
+        let options = PyDict::new(py);
+        options.set_item("kernel", rbf)?;
+        options.set_item("alpha", 0.03)?;
+        let reference = gp
+            .getattr("GaussianProcessRegressor")?
+            .call((), Some(&options))?;
+        reference.call_method1("fit", (x.into_pyarray(py), y.into_pyarray(py)))?;
+        let kwargs = PyDict::new(py);
+        kwargs.set_item("return_std", true)?;
+        let (m, s): (PyReadonlyArray1<'_, f64>, PyReadonlyArray1<'_, f64>) = reference
+            .call_method("predict", (query.into_pyarray(py),), Some(&kwargs))?
+            .extract()?;
+        // Independent L-BFGS implementations and stopping tolerances.
+        close(mean.view(), m.as_array(), 1e-5);
+        close(std.view(), s.as_array(), 1e-5);
+        Ok(())
+    })
+}

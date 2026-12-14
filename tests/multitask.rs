@@ -197,8 +197,9 @@ fn automatic_paths_begin_at_joint_zero_bound_and_ignore_worker_order() -> Result
         l1_ratios: vec![0.25, 1.],
     };
     let a = cfg.fit_with_sample_weight(&csr, &y, &w)?;
-    cfg.options.parallel_folds = 3;
+    cfg.options.parallel_folds = 2;
     let b = cfg.fit_with_sample_weight(&csr, &y, &w)?;
+    assert_eq!((a.alpha, a.l1_ratio), (b.alpha, b.l1_ratio));
     assert_eq!(a.coef, b.coef);
     for (u, v) in a.paths.iter().zip(&b.paths) {
         assert_eq!(u.mse, v.mse);
@@ -212,6 +213,7 @@ fn automatic_paths_begin_at_joint_zero_bound_and_ignore_worker_order() -> Result
         assert!(at.coef.mapv(f64::abs).sum() < 1e-11);
         assert!(below.coef.mapv(f64::abs).sum() > 1e-6);
     }
+    cfg.options.parallel_folds = 3;
     let lasso = MultiTaskLassoCV {
         options: cfg.options,
     }
@@ -235,9 +237,21 @@ fn penalty_path_ties_invalid_grids_and_empty_folds() -> Result<()> {
     let fit = cfg.fit(&x, &y)?;
     assert_eq!(fit.alpha, 0.5);
     assert_eq!(fit.coef, array![0.]);
-    assert!(
+    cfg.options.parallel_folds = 0;
+    assert!(cfg.fit(&x, &y).is_err());
+    // Fold 0 has no validation mass; fold 1 has no training mass.
+    for width in [1, 2] {
+        cfg.options.parallel_folds = width;
+        assert_eq!(
+            cfg.fit_with_sample_weight(&x, &y, &array![0., 0., 0., 1., 1.])
+                .unwrap_err(),
+            "validation requires positive mass and finite errors"
+        );
+    }
+    assert_eq!(
         cfg.fit_with_sample_weight(&x, &y, &array![1., 1., 1., 0., 0.])
-            .is_err()
+            .unwrap_err(),
+        "sample weights must have positive mass"
     );
     cfg.options.alphas = AlphaGrid::Fixed(vec![0.01, f64::NAN]);
     assert!(cfg.fit(&x, &y).is_err());

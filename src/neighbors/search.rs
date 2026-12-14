@@ -7,9 +7,6 @@ type Edge = (usize, f64);
 const LEAF: usize = 32;
 const LANES: usize = 8;
 
-#[cfg(test)]
-mod profile;
-
 /// Exact Euclidean queries. A median-split KD-tree prunes low-dimensional
 /// data; small or wide matrices use a scan with the same tie breaking.
 #[derive(Clone, Copy, Debug)]
@@ -172,7 +169,10 @@ impl Panel {
         exclude_self: bool,
         k: usize,
     ) -> Result<()> {
-        for lane in 0..LANES {
+        // The last panel can be short. Keep the inner distance loop full
+        // width, but only pack and select neighbors for live lanes.
+        let count = (queries.nrows() - start).min(LANES);
+        for lane in 0..count {
             self.edges[lane].clear();
             for (column, &x) in self.columns.iter_mut().zip(queries.row(start + lane)) {
                 column[lane] = x;
@@ -187,7 +187,7 @@ impl Panel {
                     squares[lane] += delta * delta;
                 }
             }
-            for lane in 0..LANES {
+            for lane in 0..count {
                 let sq = squares[lane];
                 if sq.is_normal() && sq > upper[lane] {
                     continue;
@@ -335,35 +335,30 @@ impl Index {
         let width = out.len() / queries.nrows();
         debug_assert_eq!(width * queries.nrows(), out.len());
         let (k, cutoff) = limits;
-        // Limit each worker to 32 KiB of query values and small top-k buffers.
+        // Limit each worker to 64 KiB of query values and small top-k buffers.
         // Radius, tree and strided training queries retain the scalar search.
         if self.order.is_empty()
-            && (13..=512).contains(&queries.ncols())
+            && (13..=1024).contains(&queries.ncols())
             && queries.nrows() >= LANES
             && k <= 128
             && cutoff == f64::INFINITY
             && let Some(train) = self.train.as_slice()
         {
-            let mut blocks = out.par_chunks_exact_mut(LANES * width);
-            let tail = blocks.take_remainder();
-            blocks.enumerate().try_for_each_init(
-                || Panel::new(queries.ncols()),
-                |panel, (block, dst)| {
-                    panel.scan(train, queries, block * LANES, x.is_none(), k)?;
-                    for (edges, row) in panel.edges.iter_mut().zip(dst.chunks_exact_mut(width)) {
-                        finish_neighbors(edges, k);
-                        write(edges, row)?;
-                    }
-                    Ok(())
-                },
-            )?;
-            let mut edges = Vec::new();
-            let start = queries.nrows() / LANES * LANES;
-            for (i, row) in (start..).zip(tail.chunks_exact_mut(width)) {
-                self.collect(queries.row(i), x.is_none().then_some(i), limits, &mut edges)?;
-                write(&edges, row)?;
-            }
-            return Ok(());
+            return out
+                .par_chunks_mut(LANES * width)
+                .enumerate()
+                .try_for_each_init(
+                    || Panel::new(queries.ncols()),
+                    |panel, (block, dst)| {
+                        panel.scan(train, queries, block * LANES, x.is_none(), k)?;
+                        for (edges, row) in panel.edges.iter_mut().zip(dst.chunks_exact_mut(width))
+                        {
+                            finish_neighbors(edges, k);
+                            write(edges, row)?;
+                        }
+                        Ok(())
+                    },
+                );
         }
         out.par_chunks_exact_mut(width)
             .enumerate()

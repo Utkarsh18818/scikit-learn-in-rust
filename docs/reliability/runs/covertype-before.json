@@ -1,0 +1,141 @@
+{
+  "unix_seconds": 1797246547,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "covertype",
+      "train": 464809,
+      "test": 116203,
+      "features": 54,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 9,
+      "name": "UCI Covertype",
+      "model": "SGDClassifier",
+      "parameters": "One-vs-rest log loss, L2 α = 1e-4, constant η = 0.01, one averaged epoch",
+      "dataset": {
+        "id": "covertype",
+        "shape": "581,012 rows × 54 predictors",
+        "source": "https://archive.ics.uci.edu/dataset/31/covertype",
+        "terms": "UCI · CC BY 4.0",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/covtype/covtype.data.gz",
+            "bytes": 11240707,
+            "sha256": "614360d0257557dd1792834a85a1cdebfadc3c4f30b011d56afee7ffb5b15771"
+          }
+        ]
+      },
+      "prepare_ms": 535.581667,
+      "prepare_peak_mib": 298.515625,
+      "prepare_extra_mib": 291.515625,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            613.5219159999999,
+            592.577625,
+            586.616125,
+            587.358791,
+            583.800791,
+            583.992208,
+            595.910916,
+            628.925834,
+            639.8654580000001
+          ],
+          "median_ms": 592.577625,
+          "rows_per_second": 784384.9993492414,
+          "baseline_mib": 205.171875,
+          "peak_mib": 205.625,
+          "extra_mib": 0.453125
+        },
+        "inference": {
+          "trials_ms": [
+            13.233666999999999,
+            12.034459,
+            11.942708,
+            12.222375000000001,
+            12.715125,
+            11.9025,
+            12.287833999999998,
+            12.134708,
+            11.844667
+          ],
+          "median_ms": 12.134708,
+          "rows_per_second": 9576085.390765069,
+          "baseline_mib": 253.703125,
+          "peak_mib": 260.890625,
+          "extra_mib": 7.1875
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            394.694792,
+            387.866959,
+            404.295875,
+            388.298459,
+            392.959541,
+            387.11316600000004,
+            388.063667,
+            388.75683399999997,
+            383.269375
+          ],
+          "median_ms": 388.298459,
+          "rows_per_second": 1197040.5476164923,
+          "baseline_mib": 314.671875,
+          "peak_mib": 320.71875,
+          "extra_mib": 6.046875
+        },
+        "inference": {
+          "trials_ms": [
+            5.256416,
+            5.5430410000000006,
+            6.267708000000001,
+            5.182583999999999,
+            4.925292000000001,
+            5.019125,
+            5.384583,
+            5.203250000000001,
+            5.038708000000001
+          ],
+          "median_ms": 5.203250000000001,
+          "rows_per_second": 22332772.786239367,
+          "baseline_mib": 371.953125,
+          "peak_mib": 384.75,
+          "extra_mib": 12.796875
+        }
+      },
+      "fit_ratio": 0.6552702002543548,
+      "inference_ratio": 0.42879070514098905,
+      "scores": [
+        {
+          "name": "Accuracy",
+          "higher_is_better": true,
+          "rust": 0.7125719645792278,
+          "python": 0.7125719645792278,
+          "dummy": 0.48947101193600856
+        },
+        {
+          "name": "Macro F1",
+          "higher_is_better": true,
+          "rust": 0.4115189308624547,
+          "python": 0.4115189308624547,
+          "dummy": 0.09389162960034401
+        },
+        {
+          "name": "Balanced accuracy",
+          "higher_is_better": true,
+          "rust": 0.41423397858347133,
+          "python": 0.41423397858347133,
+          "dummy": 0.14285714285714285
+        }
+      ],
+      "comparison": {
+        "name": "Label agreement",
+        "value": 1.0
+      }
+    }
+  ]
+}

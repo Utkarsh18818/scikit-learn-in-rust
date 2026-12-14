@@ -160,6 +160,7 @@
   <section class="wrap" id="playbook">
     <div class="eyebrow">02 / The playbook</div>
     <h2>From your first fit to a data stream.</h2>
+    <p><a href="streaming-lesson.html">Score before learning</a> · An offline streaming exercise with measured evidence and source notes.</p>
     <p>Choose a lesson, copy the example and try the exercise. Use the same inputs in either language.</p>
     <details class="setup">
       <summary>Set up Rust or Python <span>Installation</span></summary>
@@ -366,14 +367,13 @@ cargo ml score target/sessions.json cli/examples/check-sessions.csv</pre>
       <select id="source" aria-label="Filter by implementation">
         <option value="">All implementations</option>
         <option value="core">Rust core</option>
-        <option value="ferrolearn">FerroLearn</option>
         <option value="python">Python bindings</option>
       </select>
     </div>
     <div id="matches" aria-live="polite"></div>
     <div class="results" id="results"></div>
     <div class="pager"><button id="prevPage">← Previous</button><button id="nextPage">Next →</button></div>
-    <p class="hint">Core models are implemented here. FerroLearn integrations need the <code>full</code> feature and OpenBLAS.</p>
+    <p class="hint">All 207 paths compile with default features. Optional FerroLearn backends need <code>full</code> and OpenBLAS. <a id="evidenceLink" href="reliability/">Explore tests, proofs and held-out scores →</a></p>
   </section>
   <section class="wrap speed" id="speed">
     <div>
@@ -418,7 +418,9 @@ cargo ml score target/sessions.json cli/examples/check-sessions.csv</pre>
   </aside>
 </main>
 <footer class="wrap">
-  <p>By <a href="https://github.com/dmoliveira">Diego Marinho</a> · MIT licensed<br>Experimental project for learning and personal exploration. Unaffiliated with scikit-learn.</p>
+  <p>Built by the <a href="https://github.com/dmoliveira/scikit-learn-in-rust/graphs/contributors">community</a> with assistance from AI tools.<br>
+    Experimental software for scientific learning, education, and collaboration.<br>
+    MIT licensed · Unaffiliated with scikit-learn.</p>
   <a href="https://github.com/dmoliveira/scikit-learn-in-rust">GitHub ↗</a><a href="#home">Back to top ↑</a>
 </footer>
 </body>

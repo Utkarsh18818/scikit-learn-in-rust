@@ -1,0 +1,139 @@
+{
+  "unix_seconds": 1797235854,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "taxi",
+      "train": 5876674,
+      "test": 3525735,
+      "features": 13,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "batch_rows": 8192,
+      "name": "NYC yellow taxi duration",
+      "model": "Ridge",
+      "parameters": "α = 1, Jan–Feb → March 2024, minutes, Rust 8192-row updates / scikit-learn dense",
+      "dataset": {
+        "id": "taxi",
+        "shape": "9,554,778 raw yellow taxi trips, January–March 2024",
+        "source": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+        "terms": "NYC Taxi & Limousine Commission · NYC Open Data terms of use",
+        "files": [
+          {
+            "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet",
+            "bytes": 49961641,
+            "sha256": "c4d59da7bbc8abaeeeb1727947ee93d9891a71acb42854bd80db1571b2030510"
+          },
+          {
+            "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-02.parquet",
+            "bytes": 50349284,
+            "sha256": "c76c43c18c6c6664080dd920baab4928988d5786a6b65980792ca7cd796f9f20"
+          },
+          {
+            "url": "https://d37ci6vzurychx.cloudfront.net/trip-data/yellow_tripdata_2024-03.parquet",
+            "bytes": 60078280,
+            "sha256": "2d4cdc8fb96726cdd3803b13b02d2e61e71d45720aff0ebc693a8bdd1f249823"
+          }
+        ]
+      },
+      "prepare_ms": 5790.052208,
+      "prepare_peak_mib": 132.4375,
+      "prepare_extra_mib": 125.390625,
+      "rejected": [
+        95476,
+        56893
+      ],
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            374.162733,
+            504.07787400000007,
+            1526.267853
+          ],
+          "median_ms": 504.07787400000007,
+          "rows_per_second": 11658266.119413126,
+          "baseline_mib": 6.453125,
+          "peak_mib": 10.0625,
+          "extra_mib": 3.609375
+        },
+        "inference": {
+          "trials_ms": [
+            40.643334,
+            41.942667,
+            45.308417
+          ],
+          "median_ms": 41.942667,
+          "rows_per_second": 84060820.45283386,
+          "baseline_mib": 358.78125,
+          "peak_mib": 385.75,
+          "extra_mib": 26.96875
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            329.674083,
+            291.410834,
+            349.05475
+          ],
+          "median_ms": 329.674083,
+          "rows_per_second": 17825708.185863066,
+          "baseline_mib": 729.953125,
+          "peak_mib": 1343.25,
+          "extra_mib": 613.296875
+        },
+        "inference": {
+          "trials_ms": [
+            30.682792,
+            26.73375,
+            22.680916
+          ],
+          "median_ms": 26.73375,
+          "rows_per_second": 131883293.58956376,
+          "baseline_mib": 447.859375,
+          "peak_mib": 475.234375,
+          "extra_mib": 27.375
+        }
+      },
+      "fit_ratio": 0.6540141910692155,
+      "inference_ratio": 0.6373879372048515,
+      "scores": [
+        {
+          "name": "RMSE",
+          "higher_is_better": false,
+          "rust": 11.028976708916938,
+          "python": 11.02897670887277,
+          "dummy": 12.728781389095587
+        },
+        {
+          "name": "MAE",
+          "higher_is_better": false,
+          "rust": 7.542997623427927,
+          "python": 7.542997623376202,
+          "dummy": 8.695894380295394
+        },
+        {
+          "name": "R²",
+          "higher_is_better": true,
+          "rust": 0.24537018947246514,
+          "python": 0.24537018947850942,
+          "dummy": -0.005164573473782408
+        },
+        {
+          "name": "P95 absolute error",
+          "higher_is_better": false,
+          "rust": 21.425061164916976,
+          "python": 21.425061161824132,
+          "dummy": 26.05409207940896
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 3.186237051977514e-9
+      }
+    }
+  ]
+}

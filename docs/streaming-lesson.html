@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Score before learning · Streaming lesson</title>
+  <style>
+    :root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.6; }
+    body { max-width: 52rem; margin: auto; padding: 1.25rem; }
+    h1, h2 { line-height: 1.2; }
+    h2 { margin-top: 2rem; }
+    a { color: light-dark(#1759a3, #91c5ff); }
+    pre { overflow-x: auto; padding: 1rem; border: 1px solid #8888; border-radius: .5rem; }
+    code { overflow-wrap: anywhere; }
+    table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+    th, td { text-align: right; padding: .45rem; border-bottom: 1px solid #8886; }
+    th:first-child, td:first-child { text-align: left; }
+    .note { border-left: .25rem solid #438acb; padding-left: 1rem; }
+    summary { cursor: pointer; font-weight: 600; }
+    @media (max-width: 32rem) {
+      body { padding: .8rem; }
+      th, td { padding: .25rem; font-size: .85rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav><a href="index.html#playbook">← Back to the playbook</a></nav>
+  <header>
+    <p>Streaming · Learning exercise</p>
+    <h1>Score before learning</h1>
+    <p>When a sensor relationship changes, how quickly can an online model recover? Compare it with a frozen model and the last observed target.</p>
+  </header>
+  <h2>1. Predict, score, update</h2>
+  <p>For each row, predict using the current weight. Once the target arrives, record the squared error and update the weight. The last-reading baseline uses the previous target. All three methods are scored on the same rows, starting at row 1.</p>
+  <p>In the example, the target changes from <code>x</code> to <code>-x</code> at row 32. The online weight starts at 1 and takes a gradient step on half the squared error with learning rate 0.2. The frozen model stays at 1.</p>
+  <h2>2. Run the offline exercise</h2>
+  <p>From the repository root, with stable Rust installed, run the deterministic example and its tests.</p>
+  <pre><code>cargo run --locked --example prequential_lesson
+cargo test --locked --example prequential_lesson</code></pre>
+  <p><a href="https://github.com/dmoliveira/scikit-learn-in-rust/blob/main/examples/prequential_lesson.rs">Read the Rust example</a>. It generates 96 rows in memory and needs no network service. Each output line reports RMSE over a 16-row block.</p>
+  <details>
+    <summary>What should I look for?</summary>
+    <p>Before the change, online and frozen predictions are exact. The first prediction after the change still uses the old weight. Subsequent online errors fall as the weight adapts. The frozen model keeps its old weight. The last-reading baseline can perform well when adjacent targets are similar.</p>
+    <p>Try changing <code>RATE</code> in the example. A smaller rate generally adapts more slowly in this controlled setting. Larger rates can overshoot.</p>
+  </details>
+  <h2>3. Read the measured evidence</h2>
+  <p class="note">The figures below were reported by the maintainer in the linked experiments. The small exercise above is synthetic and does not reproduce those measurements.</p>
+  <table>
+    <thead><tr><th scope="col">Controlled experiment</th><th scope="col">Reported result</th></tr></thead>
+    <tbody>
+      <tr><td>Online RMSE before change</td><td>0.0116</td></tr>
+      <tr><td>Online RMSE in first 64-row block after change</td><td>1.4947</td></tr>
+      <tr><td>Frozen RMSE after change (rows 1,025–1,088)</td><td>2.1638</td></tr>
+      <tr><td>Frozen RMSE at recovery (rows 1,345–1,408)</td><td>2.3967</td></tr>
+      <tr><td>New labels to recovery</td><td>384</td></tr>
+    </tbody>
+  </table>
+  <p>The change reversed one coefficient after row 1,024. Recovery meant two consecutive blocks at or below 0.04 RMSE. The reported reference run matched 2,048 online and 1,536 frozen predictions against scikit-learn 1.10.0 within 1e-9 absolute tolerance. See <a href="https://github.com/dmoliveira/scikit-learn-in-rust/issues/44">the experiment and reference command</a>.</p>
+  <p>In a separate 30-second unpaced trial, the maintainer reported 19,019,478 rows, about 633,982 rows/s. The update p99 histogram bin ended at 1.759 µs and the maximum update took 59.68 ms. These numbers include instrumentation and are specific to that run. A short trial cannot establish multi-hour stability. See <a href="https://github.com/dmoliveira/scikit-learn-in-rust/issues/42">the load benchmark report</a>.</p>
+  <h2>4. Interpret live observations carefully</h2>
+  <p>The <a href="https://github.com/dmoliveira/scikit-learn-in-rust/issues/43">capture report</a> identifies NOAA CO-OPS, Fintraffic and Oslo City Bike as public sources. Source timestamps and arrival times can differ. Gaps, duplicates and stale readings affect which targets can be scored. Offline replay should retain units, timestamps and source credits.</p>
+  <p class="note">A controlled coefficient change demonstrates one kind of drift. It does not establish that a live feed drifted or that an online model beats persistence on every feed. Live capture results were still being collected in the source report.</p>
+</body>
+</html>

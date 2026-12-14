@@ -1,0 +1,134 @@
+{
+  "unix_seconds": 1797242611,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "susy",
+      "train": 100000,
+      "test": 500000,
+      "features": 18,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "batch_rows": 8192,
+      "average": false,
+      "name": "UCI SUSY",
+      "model": "SGDClassifier",
+      "parameters": "Log loss, L2 α = 1e-4, constant η = 0.01, one epoch, original order, average = false, both engines partial_fit in batches of 8192",
+      "dataset": {
+        "id": "susy",
+        "shape": "5,000,000 rows × 18 predictors",
+        "source": "https://archive.ics.uci.edu/dataset/279/susy",
+        "terms": "UCI · CC BY 4.0",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/ml/machine-learning-databases/00279/SUSY.csv.gz",
+            "bytes": 922377711,
+            "sha256": "be56cb5598da8ece4b13912230ee713bab8b3431a7d118e0054ffdf3a2f25664"
+          }
+        ]
+      },
+      "prepare_ms": 22116.102000000003,
+      "prepare_peak_mib": 17.8125,
+      "prepare_extra_mib": 10.75,
+      "train_prefix": 100000,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            18.508625000000002,
+            19.445917,
+            17.740083
+          ],
+          "median_ms": 18.508625000000002,
+          "rows_per_second": 5402886.492108408,
+          "baseline_mib": 6.46875,
+          "peak_mib": 10.65625,
+          "extra_mib": 4.1875
+        },
+        "inference": {
+          "trials_ms": [
+            9.581209,
+            9.749792,
+            9.43275
+          ],
+          "median_ms": 9.581209,
+          "rows_per_second": 52185480.97635695,
+          "baseline_mib": 79.703125,
+          "peak_mib": 91.234375,
+          "extra_mib": 11.53125
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            21.165834,
+            20.694290000000002,
+            18.795458
+          ],
+          "median_ms": 20.694290000000002,
+          "rows_per_second": 4832250.828610211,
+          "baseline_mib": 110.328125,
+          "peak_mib": 112.75,
+          "extra_mib": 2.421875
+        },
+        "inference": {
+          "trials_ms": [
+            10.010458999999999,
+            10.64125,
+            10.6745
+          ],
+          "median_ms": 10.64125,
+          "rows_per_second": 46986961.11828968,
+          "baseline_mib": 182.734375,
+          "peak_mib": 198.09375,
+          "extra_mib": 15.359375
+        }
+      },
+      "fit_ratio": 1.1180889990477412,
+      "inference_ratio": 1.1106374988793168,
+      "scores": [
+        {
+          "name": "Log loss",
+          "higher_is_better": false,
+          "rust": 0.46821338067448715,
+          "python": 0.4682133806744857,
+          "dummy": 0.6897596235609605
+        },
+        {
+          "name": "ROC AUC",
+          "higher_is_better": true,
+          "rust": 0.8532420226196284,
+          "python": 0.8532420226196284,
+          "dummy": 0.5
+        },
+        {
+          "name": "Accuracy",
+          "higher_is_better": true,
+          "rust": 0.778542,
+          "python": 0.778542,
+          "dummy": 0.541142
+        },
+        {
+          "name": "F1",
+          "higher_is_better": true,
+          "rust": 0.7155565488346525,
+          "python": 0.7155565488346525,
+          "dummy": 0.0
+        },
+        {
+          "name": "Balanced accuracy",
+          "higher_is_better": true,
+          "rust": 0.7655044928336017,
+          "python": 0.7655044928336017,
+          "dummy": 0.5
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 2.7755575615628914e-15
+      }
+    }
+  ]
+}

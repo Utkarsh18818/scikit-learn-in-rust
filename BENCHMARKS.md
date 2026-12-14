@@ -1,14 +1,11 @@
 # Measuring Rust machine learning
 
-For opt-in scalar, SIMD-friendly panel and cache-tiling comparisons on real
-images, including separate distance/selection/voting probes, see
-[exact neighbor profiling](docs/knn-profile.md).
-
 ## Native Rust vs Python scikit-learn
 
 [Interactive charts](https://dmoliveira.github.io/scikit-learn-in-rust/benchmarks/) ·
 [All scores and ratios](docs/benchmarks/README.md) ·
-[CSV](docs/benchmarks/report.csv) · [Raw trials and environment](docs/benchmarks/report.json)
+[CSV](docs/benchmarks/report.csv) · [Raw trials and environment](docs/benchmarks/report.json) ·
+[Learner evidence dashboard](https://dmoliveira.github.io/scikit-learn-in-rust/reliability/) · [Scaling lessons](#scaling-lessons)
 
 From a checkout with stable Rust and [uv](https://docs.astral.sh/uv/), run:
 
@@ -101,6 +98,7 @@ identical inputs; it does not independently validate the preprocessing.
 ```sh
 cargo xtask dataset fetch adult
 cargo xtask benchmark adult --repeats 3
+cargo xtask benchmark adult-hist --repeats 3
 ```
 
 [Adult](https://doi.org/10.24432/C5XW20) by Barry Becker and Ronny Kohavi
@@ -117,6 +115,7 @@ describe a historical US census sample, not current or individual prospects.
 ```sh
 cargo xtask dataset fetch bike
 cargo xtask benchmark bike --repeats 3
+cargo xtask benchmark bike-hist --repeats 3
 ```
 
 [Bike Sharing](https://doi.org/10.24432/C5W894) by Hadi Fanaee-T (UCI,
@@ -126,6 +125,24 @@ without updating. Use hour crossed with working-day status, month, weekday
 and holiday. Exclude IDs, realized weather and the counts `casual` and
 `registered`: **their sum is the target**. Compare RMSE, MAE and R² to the
 2011 mean. A random split would hide changes in ridership over time.
+
+The `-hist` cases swap the linear estimator for a histogram gradient
+booster on the same dense inputs: 40 stages, learning rate 0.1, at most
+64 bins and 15 leaves, minimum leaf size 20, L2 penalty 1 and no early
+stopping. On one Apple M5 Pro thread (seed 42, three trials), both engines
+scored **86.50%** on Adult, with log losses 0.301848 and a largest probability
+difference of 0.00489. Bike RMSE was **156.14** in both, worse than Ridge
+(149.36) but better than the constant baseline (227.81). The largest
+prediction difference was 1.15e-6 rentals.
+
+| Workload | Fit ms, Rust / scikit-learn | Prediction ms | Fit peak MiB | Extra fit MiB |
+|---|---:|---:|---:|---:|
+| Adult, 108 inputs | 3,412 / 481 | 18.39 / 27.18 | 40.73 / 164.00 | 6.72 / 11.81 |
+| Bike, 68 inputs | 852 / 74.7 | 13.88 / 13.43 | 13.08 / 130.77 | 1.89 / 2.09 |
+
+The lower process peaks include different runtime overheads. The Rust
+implementation scans the rows at each candidate node and is slower to fit.
+See [how missing values choose a branch](examples/histogram_boosting.rs).
 
 #### Poker Hand: evaluate a million predictions in small batches
 
@@ -295,6 +312,8 @@ cargo xtask benchmark mnist --threads 8 --repeats 3
 cargo xtask benchmark fashion-mnist --threads 8 --repeats 3
 cargo xtask benchmark mnist-knn --threads 8 --repeats 3
 cargo xtask benchmark fashion-mnist-knn --threads 8 --repeats 3
+cargo xtask benchmark mnist-mlp --repeats 3
+cargo xtask benchmark fashion-mnist-mlp --repeats 3
 ```
 
 The first two runs use one epoch of averaged, unshuffled one-vs-rest
@@ -302,6 +321,10 @@ logistic SGD. The `-knn` runs use exact Euclidean search with five
 uniform votes. Each full k-NN pass compares **600 million pairs**. Try
 `--quick` first (1,000 training images), or `--train-rows 10000` for
 an intermediate step. Set `--output` to keep separate reports.
+
+The `-mlp` cases use the same pixels and split. See the
+[three-epoch learning and memory comparison](docs/mlp.md) and the
+[controlled exact-neighbor comparison](docs/scaling.md).
 
 [MNIST](https://www.tensorflow.org/datasets/catalog/mnist) by LeCun,
 Cortes and Burges contains handwritten digits. [Fashion-MNIST](https://github.com/zalandoresearch/fashion-mnist)
@@ -424,6 +447,13 @@ two fall back to the global mean for unseen IDs. Cold counts are test
 Allow 1 GiB of disk and several GiB of RAM; each worker loads the sparse
 training matrix, never a dense user-by-movie table.
 
+### Scaling experiments
+
+The [scaling guide](docs/scaling.md) compares matched revisions on
+Covertype and both image sets, then varies sample count and thread budget
+at a fixed streaming batch size. [Dense kernel measurements](docs/profile-dense.md)
+break down allocations, blocking and tree traversal on smaller fixtures.
+
 ### Seven default experiments
 
 The same [Rust data generator](benchmarks/src/data.rs) runs in both workers.
@@ -486,6 +516,22 @@ can reflect system load or allocator reuse.
 | Churn probabilities | 0.440 → 0.095 ms | Write both probabilities directly. The [tail tests](tests/classify.rs) cover confident predictions where subtracting from one loses precision. |
 | K-means fit | 2.567 → 1.178 ms | [Reuse assignments](src/cluster/centroid.rs) and check whether any label changed. Both implementations found the same partition. |
 | Ridge fit | 3.376 → 2.574 ms | [Center one block at a time](src/linear_model.rs) using the shard means. Check the result against [an independent SVD solve](tests/stream.rs). |
+
+### Scaling lessons
+
+The [sensor scaling run](docs/benchmarks/report.json) fits `StandardScaler` on
+200,000 rows and checks 50,000 held-out rows. Its diagnostics are the worst
+absolute transformed-column mean and the largest population-standard-deviation
+deviation from one. They describe this finite test split; exact zero is not an
+expected outcome.
+
+The [centered-merge identity](proofs/Streaming.lean) is useful when deriving
+streaming sufficient statistics: shard means can be reconciled with a
+cross-product correction, avoiding a second pass over all rows. It is an exact
+algebraic identity, not a statement about floating-point execution or the
+benchmark result. The proof does not establish that an implementation meets
+its assumptions, nor does it cover rounding, overflow, missing values or
+solver tolerances. Use numerical tests and measurements for those questions.
 
 For a math exercise, compare the [per-query sum](proofs/Neighbors.lean),
 [binary residual](proofs/Coordinate.lean) and [centered cross-products](proofs/Streaming.lean)

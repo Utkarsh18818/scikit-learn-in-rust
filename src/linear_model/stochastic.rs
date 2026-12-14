@@ -5,6 +5,7 @@ use crate::{
     Array1, Axis, Labels, Matrix, Result, Vector, argmax, csr::Features,
     logit::binary_probabilities, mt19937::Mt19937,
 };
+use ndarray::linalg::general_mat_vec_mul;
 use rayon::prelude::*;
 
 mod optimizer;
@@ -387,9 +388,25 @@ impl SgdClassifierFit {
     }
     pub fn decision_function<'a>(&self, x: impl Into<Features<'a>>) -> Result<Matrix> {
         let x = x.into();
+        // All one-vs-rest models share a feature space. Check dense input once
+        // and use the same matrix-vector product as dot directly in each column.
+        if let Features::Dense(a) = x {
+            let width = self.states[0].model().coef.len();
+            if a.ncols() != width {
+                return Err("feature count mismatch");
+            }
+            crate::check(a, width)?;
+        }
         let mut scores = Matrix::zeros((x.shape().0, self.states.len()));
         for (mut out, state) in scores.columns_mut().into_iter().zip(&self.states) {
-            out.assign(&state.model().predict(x)?);
+            let model = state.model();
+            match x {
+                Features::Dense(a) => {
+                    general_mat_vec_mul(1., a, &model.coef, 0., &mut out);
+                    out += model.intercept;
+                }
+                Features::Sparse(_) => out.assign(&model.predict(x)?),
+            }
         }
         Ok(scores)
     }

@@ -1,0 +1,113 @@
+{
+  "unix_seconds": 1797225569,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "bike",
+      "train": 8645,
+      "test": 8734,
+      "features": 68,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "name": "UCI Bike Sharing",
+      "model": "Ridge",
+      "parameters": "α = 1, intercept, calendar-only 2011 → 2012",
+      "dataset": {
+        "id": "bike",
+        "shape": "17,379 hourly observations",
+        "source": "https://archive.ics.uci.edu/dataset/275/bike+sharing+dataset",
+        "files": [
+          {
+            "url": "https://archive.ics.uci.edu/static/public/275/bike+sharing+dataset.zip",
+            "bytes": 279992,
+            "sha256": "b70182d0d0508e9abbb79306ce5c0cec34869000f8220175ac83d11dbe845401"
+          }
+        ]
+      },
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            1.833125,
+            1.84575,
+            1.867541
+          ],
+          "median_ms": 1.84575,
+          "rows_per_second": 4683732.899905188,
+          "baseline_mib": 10.96875,
+          "peak_mib": 11.953125,
+          "extra_mib": 0.984375
+        },
+        "inference": {
+          "trials_ms": [
+            0.122,
+            0.121167,
+            0.12075
+          ],
+          "median_ms": 0.121167,
+          "rows_per_second": 72082332.64832835,
+          "baseline_mib": 16.671875,
+          "peak_mib": 16.703125,
+          "extra_mib": 0.03125
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            1.167,
+            0.9950829999999999,
+            0.940917
+          ],
+          "median_ms": 0.9950829999999999,
+          "rows_per_second": 8687717.506981831,
+          "baseline_mib": 119.75,
+          "peak_mib": 124.390625,
+          "extra_mib": 4.640625
+        },
+        "inference": {
+          "trials_ms": [
+            0.183583,
+            0.13833399999999998,
+            0.13016699999999998
+          ],
+          "median_ms": 0.13833399999999998,
+          "rows_per_second": 63137045.122674115,
+          "baseline_mib": 128.953125,
+          "peak_mib": 128.953125,
+          "extra_mib": 0.0
+        }
+      },
+      "fit_ratio": 0.5391212244345117,
+      "inference_ratio": 1.141680490562612,
+      "scores": [
+        {
+          "name": "RMSE",
+          "higher_is_better": false,
+          "rust": 149.35643901353106,
+          "python": 149.35643901353308,
+          "dummy": 227.80800899708092
+        },
+        {
+          "name": "MAE",
+          "higher_is_better": false,
+          "rust": 110.39851471565471,
+          "python": 110.39851471565673,
+          "dummy": 168.2519267819481
+        },
+        {
+          "name": "R²",
+          "higher_is_better": true,
+          "rust": 0.4888183470244769,
+          "python": 0.48881834702446314,
+          "dummy": -0.18922856895347695
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 9.413270163349807e-11
+      }
+    }
+  ]
+}

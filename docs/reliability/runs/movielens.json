@@ -1,0 +1,133 @@
+{
+  "unix_seconds": 1797238133,
+  "quick": false,
+  "system": "MacOS 26.4.1 aarch64 · Apple M5 Pro · 18 available CPUs · 64.0 GiB RAM · rustc 1.100.1 (20ddd0171 2026-11-25) (Homebrew) · release",
+  "reference": "CPython 3.12.16 · scikit-learn 1.10.0 · NumPy 2.3.5 · SciPy 1.18.1",
+  "experiments": [
+    {
+      "case": "movielens",
+      "train": 23799461,
+      "test": 1200634,
+      "features": 208900,
+      "seed": 42,
+      "threads": 1,
+      "repeats": 3,
+      "name": "MovieLens 25M",
+      "model": "SGDRegressor",
+      "parameters": "User + movie biases about the pre-2019 mean, L2 α = 5e-7, η = 0.05, three averaged epochs, one shared shuffle",
+      "dataset": {
+        "id": "movielens",
+        "shape": "25,000,095 ratings · GroupLens MovieLens 25M",
+        "source": "https://files.grouplens.org/datasets/movielens/ml-25m-README.html",
+        "terms": "GroupLens · research use with attribution; no redistribution or commercial use without permission",
+        "files": [
+          {
+            "url": "https://files.grouplens.org/datasets/movielens/ml-25m.zip",
+            "bytes": 261978986,
+            "sha256": "8b21cfb7eb1706b4ec0aac894368d90acf26ebdfb6aced3ebd4ad5bd1eb9c6aa"
+          }
+        ]
+      },
+      "prepare_ms": 3376.5349589999996,
+      "prepare_peak_mib": 345.578125,
+      "prepare_extra_mib": 338.46875,
+      "rust": {
+        "fit": {
+          "trials_ms": [
+            1405.5014999999999,
+            1433.483459,
+            1608.4095
+          ],
+          "median_ms": 1433.483459,
+          "rows_per_second": 16602536.185944228,
+          "baseline_mib": 1096.15625,
+          "peak_mib": 1099.5,
+          "extra_mib": 3.34375
+        },
+        "inference": {
+          "trials_ms": [
+            3.2297919999999998,
+            3.253542,
+            2.9485829999999997
+          ],
+          "median_ms": 3.2297919999999998,
+          "rows_per_second": 371737251.19140804,
+          "baseline_mib": 1140.015625,
+          "peak_mib": 1140.03125,
+          "extra_mib": 0.015625
+        }
+      },
+      "python": {
+        "fit": {
+          "trials_ms": [
+            940.044583,
+            887.3747910000001,
+            909.759041
+          ],
+          "median_ms": 909.759041,
+          "rows_per_second": 26160180.8033035,
+          "baseline_mib": 1296.1875,
+          "peak_mib": 1616.8125,
+          "extra_mib": 320.625
+        },
+        "inference": {
+          "trials_ms": [
+            1.623083,
+            1.446375,
+            1.538125
+          ],
+          "median_ms": 1.538125,
+          "rows_per_second": 780582852.4989842,
+          "baseline_mib": 1650.796875,
+          "peak_mib": 1660.03125,
+          "extra_mib": 9.234375
+        }
+      },
+      "fit_ratio": 0.6346491375872932,
+      "inference_ratio": 0.47623035786824663,
+      "scores": [
+        {
+          "name": "RMSE",
+          "higher_is_better": false,
+          "rust": 0.9586885117722882,
+          "python": 0.9586885117722906,
+          "dummy": 1.0540062472501595
+        },
+        {
+          "name": "MAE",
+          "higher_is_better": false,
+          "rust": 0.7203022670593153,
+          "python": 0.7203022670593154,
+          "dummy": 0.8197925966501193
+        },
+        {
+          "name": "R²",
+          "higher_is_better": true,
+          "rust": 0.1712026148391218,
+          "python": 0.17120261483911758,
+          "dummy": -0.0017969288651851212
+        }
+      ],
+      "comparison": {
+        "name": "Max absolute gap",
+        "value": 6.261657858885883e-14,
+        "entity_means": [
+          {
+            "entity": "User",
+            "known": 156843,
+            "cold_rows": 930474,
+            "rmse": 1.040907803980113,
+            "mae": 0.8085501710386683
+          },
+          {
+            "entity": "Movie",
+            "known": 52057,
+            "cold_rows": 34382,
+            "rmse": 0.9842923815161799,
+            "mae": 0.7469820118400279
+          }
+        ]
+      }
+    }
+  ]
+}

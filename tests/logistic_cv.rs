@@ -65,7 +65,9 @@ fn held_out_loss_uses_only_training_rows_and_matches_independent_fits() -> Resul
     }
     .fit_with_sample_weight(&csr, &y, &w)?;
     assert_eq!(fit.scores, serial.scores);
+    assert_eq!(fit.n_iter, serial.n_iter);
     assert_eq!(fit.coefs_paths, serial.coefs_paths);
+    assert_eq!((fit.alpha, fit.l1_ratio), (serial.alpha, serial.l1_ratio));
     for f in 0..3 {
         // Here each class contributes six of its rows to each fold.
         let (test, train): (Vec<_>, Vec<_>) = (0..54).partition(|i| i / 18 == f);
@@ -95,6 +97,25 @@ fn held_out_loss_uses_only_training_rows_and_matches_independent_fits() -> Resul
 }
 
 #[test]
+fn fold_errors_follow_stratified_order() {
+    let x = Matrix::zeros((6, 1));
+    let y = array![0, 1, 0, 1, 0, 1];
+    // Fold 0 has no validation mass; fold 1 removes all weight for class 0.
+    let w = array![0., 0., 1., 1., 0., 1.];
+    let mut cfg = LogisticRegressionCV::new([1.]);
+    cfg.cv = 3;
+    cfg.parallel_folds = 0;
+    assert!(cfg.fit(&x, &y).is_err());
+    for width in [1, 2, usize::MAX] {
+        cfg.parallel_folds = width;
+        assert_eq!(
+            cfg.fit_with_sample_weight(&x, &y, &w).unwrap_err(),
+            "invalid logistic validation mass or score"
+        );
+    }
+}
+
+#[test]
 fn fold_winner_averaging_and_ties_are_deterministic() -> Result<()> {
     let x = Matrix::zeros((12, 2));
     let y = array![4, 4, 9, 4, 4, 9, 4, 4, 9, 4, 4, 9];
@@ -107,6 +128,13 @@ fn fold_winner_averaging_and_ties_are_deterministic() -> Result<()> {
         ..Default::default()
     };
     let fit = cfg.fit(&x, &y)?;
+    let serial = LogisticRegressionCV {
+        parallel_folds: 1,
+        ..cfg.clone()
+    }
+    .fit(&x, &y)?;
+    assert_eq!(fit.intercept_vec(), serial.intercept_vec());
+    assert_eq!((fit.alpha, fit.l1_ratio), (serial.alpha, serial.l1_ratio));
     assert!(fit.coefs_paths.is_none());
     assert!((fit.alpha - 7.).abs() < 1e-12 && fit.l1_ratio == 1.);
     // Training class counts are (5,3), (5,3), (6,2). Average the three

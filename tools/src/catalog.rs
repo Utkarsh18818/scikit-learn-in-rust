@@ -1,20 +1,28 @@
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use std::{collections::BTreeSet, fs, path::Path};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs,
+    path::Path,
+};
 
 const INDEX: &str = "docs/estimators.json";
+
+fn root() -> &'static Path {
+    Path::new(env!("CARGO_MANIFEST_DIR")).parent().unwrap()
+}
 
 #[derive(Deserialize)]
 pub struct Entry {
     pub module: String,
     pub name: String,
-    source: String,
+    pub source: String,
     #[serde(default)]
     pub python: bool,
 }
 
 pub fn entries() -> Result<Vec<Entry>> {
-    let rows: Vec<Entry> = serde_json::from_slice(&fs::read(INDEX)?)?;
+    let rows: Vec<Entry> = serde_json::from_slice(&fs::read(root().join(INDEX))?)?;
     let valid = |name: &str| {
         !name.is_empty() && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_')
     };
@@ -30,14 +38,20 @@ pub fn entries() -> Result<Vec<Entry>> {
     Ok(rows)
 }
 
-fn definitions(path: &Path, names: &mut BTreeSet<String>) -> Result<()> {
+pub fn definitions() -> Result<BTreeMap<String, String>> {
+    let mut native = BTreeMap::new();
+    collect(&root().join("src"), &mut native)?;
+    Ok(native)
+}
+
+fn collect(path: &Path, names: &mut BTreeMap<String, String>) -> Result<()> {
     for file in fs::read_dir(path)? {
         let file = file?;
         let path = file.path();
         if file.file_type()?.is_dir() {
-            definitions(&path, names)?;
+            collect(&path, names)?;
         } else if path.extension().is_some_and(|s| s == "rs") {
-            for line in fs::read_to_string(path)?.lines() {
+            for line in fs::read_to_string(&path)?.lines() {
                 if let Some(decl) = line
                     .strip_prefix("pub struct ")
                     .or_else(|| line.strip_prefix("pub enum "))
@@ -46,7 +60,18 @@ fn definitions(path: &Path, names: &mut BTreeSet<String>) -> Result<()> {
                         .split(|c: char| !c.is_ascii_alphanumeric() && c != '_')
                         .next()
                         .unwrap();
-                    names.insert(name.to_owned());
+                    let file = path
+                        .strip_prefix(root())?
+                        .to_string_lossy()
+                        .replace('\\', "/");
+                    names
+                        .entry(name.to_owned())
+                        .and_modify(|prev| {
+                            if file < *prev {
+                                prev.clone_from(&file);
+                            }
+                        })
+                        .or_insert(file);
                 }
             }
         }
@@ -56,8 +81,7 @@ fn definitions(path: &Path, names: &mut BTreeSet<String>) -> Result<()> {
 
 pub fn check(write: bool) -> Result<()> {
     let mut rows = entries()?;
-    let mut native = BTreeSet::new();
-    definitions(Path::new("src"), &mut native)?;
+    let native = definitions()?;
     let init = fs::read_to_string("python/sklearn_rust/__init__.py")?;
     let list = init
         .split_once("__all__ = [")
@@ -80,7 +104,7 @@ pub fn check(write: bool) -> Result<()> {
     for entry in &mut rows {
         let name = &entry.name;
         let module = &entry.module;
-        let source = if native.contains(name) {
+        let source = if native.contains_key(name) {
             "core"
         } else {
             "ferrolearn"

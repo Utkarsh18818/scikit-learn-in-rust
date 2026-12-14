@@ -1,14 +1,14 @@
 use super::Split;
 use anyhow::{Error, Result, bail, ensure};
 use sklearn_rust::{
-    Array2, Axis, Matrix, Vector,
-    preprocessing::{DropCategory, OneHotEncoder, StandardScaler},
+    Array2, Matrix, Vector,
+    compose::{Column, ColumnTransformer, MixedData, Output, Transformed},
+    preprocessing::DropCategory,
 };
 use std::io::Read;
 
 struct Table {
-    numeric: Matrix,
-    categories: Array2<String>,
+    features: MixedData<String>,
     labels: Vector,
 }
 
@@ -41,26 +41,37 @@ fn read(input: impl Read) -> Result<Table> {
         });
     }
     Ok(Table {
-        numeric: Matrix::from_shape_vec((labels.len(), 6), numbers)?,
-        categories: Array2::from_shape_vec((labels.len(), 8), categories)?,
+        features: MixedData {
+            numerical: Matrix::from_shape_vec((labels.len(), 6), numbers)?,
+            categorical: Array2::from_shape_vec((labels.len(), 8), categories)?,
+        },
         labels: Vector::from_vec(labels),
     })
 }
 
 pub(super) fn load(train: impl Read, test: impl Read) -> Result<Split> {
     let train = read(train)?;
-    let scaler = StandardScaler::fit(&train.numeric).map_err(Error::msg)?;
-    let encoder = OneHotEncoder::fit_with_options(&train.categories, DropCategory::None, true)
-        .map_err(Error::msg)?;
-    let transform = |mut table: Table| -> Result<(Matrix, Vector)> {
-        scaler
-            .transform_inplace(&mut table.numeric)
-            .map_err(Error::msg)?;
-        let codes = encoder.transform(&table.categories).map_err(Error::msg)?;
-        let mut x = Matrix::zeros((codes.nrows(), 6 + codes.ncols()));
-        x.slice_axis_mut(Axis(1), (..6).into())
-            .assign(&table.numeric);
-        x.slice_axis_mut(Axis(1), (6..).into()).assign(&codes);
+    let columns = ColumnTransformer::new(
+        vec![
+            Column::Numerical {
+                columns: (0..6).collect(),
+                impute: None,
+                scale: true,
+            },
+            Column::Categorical {
+                columns: (0..8).collect(),
+                drop: DropCategory::None,
+                ignore_unknown: true,
+            },
+        ],
+        Output::Dense,
+    )
+    .fit(&train.features)
+    .map_err(Error::msg)?;
+    let transform = |table: Table| -> Result<(Matrix, Vector)> {
+        let Transformed::Dense(x) = columns.transform(&table.features).map_err(Error::msg)? else {
+            bail!("expected dense Adult features")
+        };
         Ok((x, table.labels))
     };
     let (x, y) = transform(train)?;

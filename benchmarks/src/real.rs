@@ -25,14 +25,15 @@ mod idx;
 pub mod movielens;
 mod numeric;
 pub mod poker;
+pub mod profile_neighbors;
 pub mod rcv1;
 mod taxi;
 
 pub fn source(case: Case) -> Option<&'static Dataset> {
     match case {
         Case::Covertype => Some(&COVERTYPE),
-        Case::Adult => Some(&ADULT),
-        Case::Bike => Some(&BIKE),
+        Case::Adult | Case::AdultHist => Some(&ADULT),
+        Case::Bike | Case::BikeHist => Some(&BIKE),
         Case::Poker => Some(&POKER),
         Case::Year => Some(&YEAR),
         Case::Higgs => Some(&HIGGS),
@@ -41,8 +42,8 @@ pub fn source(case: Case) -> Option<&'static Dataset> {
         Case::Criteo | Case::CriteoSmall => Some(&CRITEO),
         Case::Taxi | Case::TaxiFeb => Some(&TAXI),
         Case::Movielens => Some(&MOVIELENS),
-        Case::Mnist | Case::MnistKnn => Some(&MNIST),
-        Case::FashionMnist | Case::FashionMnistKnn => Some(&FASHION),
+        Case::Mnist | Case::MnistKnn | Case::MnistMlp => Some(&MNIST),
+        Case::FashionMnist | Case::FashionMnistKnn | Case::FashionMnistMlp => Some(&FASHION),
         _ => None,
     }
 }
@@ -92,14 +93,14 @@ impl Split {
             "wrong split dimensions"
         );
         let dummy = match job.case {
-            Case::Bike => DummyRegressor::fit(&x, &y, Statistic::Mean)
+            Case::Bike | Case::BikeHist => DummyRegressor::fit(&x, &y, Statistic::Mean)
                 .and_then(|model| model.predict(&test))
                 .map_err(Error::msg)?
                 .to_vec(),
             _ => {
                 let labels = y.mapv(|v| v as usize);
                 let baseline = DummyClassifier::fit(&x, &labels).map_err(Error::msg)?;
-                if job.case == Case::Adult {
+                if matches!(job.case, Case::Adult | Case::AdultHist) {
                     baseline
                         .predict_proba(&test)
                         .map_err(Error::msg)?
@@ -169,8 +170,8 @@ pub fn prepare(job: &mut Job) -> Result<Option<Prepared>> {
             )?));
         }
         Case::Poker => return Ok(Some(poker::prepare(job, POKER.open(0)?, POKER.open(1)?)?)),
-        Case::Adult => adult::load(ADULT.open(0)?, ADULT.open(1)?)?,
-        Case::Bike => {
+        Case::Adult | Case::AdultHist => adult::load(ADULT.open(0)?, ADULT.open(1)?)?,
+        Case::Bike | Case::BikeHist => {
             let mut archive = zip::ZipArchive::new(BIKE.open(0)?)?;
             bike::load(archive.by_name("hour.csv")?)?
         }
