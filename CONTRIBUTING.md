@@ -94,11 +94,14 @@ discovery, runs the Python lesson snippets and compares numerical behavior:
 
 ```sh
 uv venv --python 3.12
-uv pip install . pytest -r benchmarks/requirements.txt 'maturin>=1.12,<2'
+uv pip install . pytest 'mypy==1.19.1' -r benchmarks/requirements.txt 'maturin>=1.12,<2'
 uv run --no-project pytest -q tests
 uv run --no-project maturin develop --locked --release --features full
 uv run --no-project pytest -q tests
 ```
+
+The Python suite also checks a downstream `Ridge` typing fixture against
+the installed package with mypy, targeting Python 3.10 and 3.12.
 
 ### How CI chooses checks
 

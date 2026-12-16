@@ -101,7 +101,7 @@ jobs:
       - run: cargo clippy --locked --package sklearn-rust-python --all-targets -- -D warnings
       - run: cargo clippy --locked --package sklearn-rust-python --all-targets --features full -- -D warnings
       - run: uv venv --python 3.12
-      - run: uv pip install . pytest -r benchmarks/requirements.txt 'maturin>=1.12,<2'
+      - run: uv pip install . pytest 'mypy==1.19.1' -r benchmarks/requirements.txt 'maturin>=1.12,<2'
       - name: Test the installed default wheel
         run: |
           uv run --no-project python -c 'from sklearn_rust import _native; assert not hasattr(_native, "FerroSvc")'

@@ -1,8 +1,12 @@
 """Linear regression and classification with dense or sparse prediction."""
+from __future__ import annotations
+
 import warnings
 from numbers import Real
+from typing import Any, TypeVar, cast
 
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 from . import _native
 from ._base import (_array, _class_factors, _Classifier, _Estimator, _features, _integer,
@@ -10,15 +14,18 @@ from ._base import (_array, _class_factors, _Classifier, _Estimator, _features, 
 from ._stochastic import Perceptron, SGDClassifier, SGDOneClassSVM, SGDRegressor
 from .model_selection import _native_cv
 
+_L = TypeVar("_L", bound="_Linear")
+_R = TypeVar("_R", bound="Ridge")
+
 
 class _Linear(_Regressor, _Estimator):
-    def _linear(self, model, x):
+    def _linear(self: _L, model: Any, x: Any) -> _L:
         weights, self.intercept_ = model.parameters()
         self.coef_ = np.asarray(weights)
         return self._store(model, x)
 
-    def predict(self, X):
-        return self._fitted().predict(_features(X))
+    def predict(self, X: Any) -> NDArray[np.float64]:
+        return cast(NDArray[np.float64], self._fitted().predict(_features(X)))
 
 
 class LinearRegression(_Linear):
@@ -151,10 +158,10 @@ class Ridge(_Linear):
     _sparse_input = True
     _params = ("alpha", "fit_intercept")
 
-    def __init__(self, alpha=1.0, *, fit_intercept=True):
+    def __init__(self, alpha: float = 1.0, *, fit_intercept: bool = True) -> None:
         self.alpha, self.fit_intercept = alpha, fit_intercept
 
-    def fit(self, X, y, sample_weight=None):
+    def fit(self: _R, X: Any, y: ArrayLike, sample_weight: ArrayLike | None = None) -> _R:
         targets, single = _responses(y)
         if single and self.fit_intercept and self.alpha > 0 and sample_weight is None and not hasattr(X, "tocsr"):
             x = _array(X)
@@ -166,13 +173,13 @@ class Ridge(_Linear):
         self._stats = None
         return self._linear(model, x)
 
-    def _start(self, x, y):
+    def _start(self: _R, x: NDArray[np.float64], y: NDArray[np.float64]) -> _R:
         stats = _native.NormalEquations(x, y)
         model = stats.solve(self.alpha)
         self._stats = stats
         return self._linear(model, x)
 
-    def partial_fit(self, X, y):
+    def partial_fit(self: _R, X: Any, y: ArrayLike) -> _R:
         if not np.isfinite(self.alpha) or self.alpha <= 0 or not self.fit_intercept:
             raise ValueError("Streaming ridge requires positive finite alpha and an intercept")
         y = _array(y)

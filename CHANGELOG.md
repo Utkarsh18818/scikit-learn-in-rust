@@ -7,6 +7,12 @@ bindings. **Unreleased** collects changes on `main` since the last tag.
 
 ## Unreleased
 
+### Fixed
+
+- Python type checkers retain the `Ridge` type through `fit` and `partial_fit`,
+  and infer NumPy floating-point predictions for single and multiple targets
+  ([#166](https://github.com/dmoliveira/scikit-learn-in-rust/issues/166)).
+
 ### Added
 
 - Reuse a [scaled Rust classifier](https://github.com/dmoliveira/scikit-learn-in-rust/blob/main/docs/model_selection.md#when-is-a-label-not-enough)
